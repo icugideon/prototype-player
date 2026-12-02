@@ -1,0 +1,1532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prototype player</title>
+<script src="./support.js"></script>
+<script src="/_blob/HTML_TO_IMAGE"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f0f0f3}
+button{font-family:inherit}
+a{color:#306c78}a:hover{color:#133137}
+.pp-root button:focus-visible,.pp-root a:focus-visible{outline:2px solid var(--pp-accent);outline-offset:2px}
+.pp-b{transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease}
+.pp-sub:hover{color:var(--pp-accent-ink)}
+.pp-ghost:hover{background:var(--pp-bg)}
+.pp-opt:hover{background:var(--pp-bg) !important}
+.pp-jump:hover{background:var(--pp-bg)}
+.pp-card{transition:box-shadow .2s ease}
+.pp-fab{touch-action:none;user-select:none}
+.pp-fab:hover{box-shadow:0 0 0 1px var(--pp-accent),0 12px 28px rgba(0,0,51,0.18) !important}
+.pp-card:hover{box-shadow:0 0 0 1px var(--pp-accent),0 8px 24px rgba(0,0,51,0.08)}
+.pp-in{animation:ppIn .25s ease}
+.pp-pop{animation:ppPop .15s ease}
+.pp-fit{transition:width .35s cubic-bezier(.32,.72,0,1),height .35s cubic-bezier(.32,.72,0,1)}
+@keyframes ppPop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes ppIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes ppGrow{from{opacity:0;transform:scale(.16)}60%{opacity:1}to{opacity:1;transform:none}}
+@keyframes ppShrink{from{opacity:1;transform:none}to{opacity:0;transform:scale(.16)}}
+@keyframes ppFabIn{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+.pp-grow{animation:ppGrow .36s cubic-bezier(.32,.72,0,1) both}
+.pp-shrink{animation:ppShrink .22s cubic-bezier(.4,0,.8,.4) both;pointer-events:none}
+.pp-fab-in{animation:ppFabIn .28s cubic-bezier(.32,.72,0,1) both}
+@keyframes ppFlash{from{opacity:.85}to{opacity:0}}
+.pp-flash{animation:ppFlash .45s ease-out both}
+.pp-root:focus{outline:none}
+.pp-root [data-pp-miss]{outline:1.5px dashed #a33c00 !important;outline-offset:2px}
+.pp-preset:hover{border-color:var(--pp-accent) !important}
+.pp-tool:hover{border-color:var(--pp-accent) !important}
+.pp-tool:disabled{opacity:.5;cursor:not-allowed}
+.pp-tab:hover{color:var(--pp-ink) !important}
+@media (min-width: 900px){.pp-side{position:sticky;top:0;align-self:flex-start;height:100vh;overflow-y:auto}}
+@media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
+</style>
+</helmet>
+<div class="pp-root" tabindex="-1" onKeyDown="{{rootKey}}" style="{{rootStyle}}">
+
+  <sc-if value="{{showAside}}" hint-placeholder-val="{{ true }}">
+  <aside aria-label="Player controls" class="{{asideClass}}" style="{{asideStyle}}">
+
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <sc-if value="{{isImm}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+          <div style="flex: none; display: flex; gap: 2px;">
+            <button type="button" class="pp-b pp-ghost" aria-pressed="true" aria-label="Exit immersive mode" title="Exit immersive mode" onClick="{{toggleImm}}" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--pp-ink); cursor: pointer;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"></path></svg>
+            </button>
+          </div>
+          <div style="flex: none; display: flex; align-items: center; gap: 4px;">
+          <sc-if value="{{hasTray}}" hint-placeholder-val="{{ true }}">
+            <button type="button" class="pp-b pp-ghost" aria-expanded="{{trayExpanded}}" aria-controls="ppTray" aria-label="View settings: {{traySummary}}" onClick="{{toggleTray}}" style="{{trayBtnStyle}}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg>
+              <span>{{traySummary}}</span>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{trayChev}}"><path d="M4 6l4 4 4-4"></path></svg>
+            </button>
+          </sc-if>
+            <button type="button" class="pp-b pp-ghost" aria-label="Collapse to a floating icon" title="Collapse to a floating icon" onClick="{{collapse}}" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--pp-ink); cursor: pointer;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path></svg>
+            </button>
+          </div>
+        </div>
+        <sc-if value="{{trayOpen}}" hint-placeholder-val="{{ false }}">
+          <div id="ppTray" role="group" aria-label="View settings" class="pp-pop" style="box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--pp-line); border-radius: 10px; background: #ffffff; box-shadow: 0 8px 24px rgba(0,0,51,0.08);">
+            <sc-if value="{{showLangs}}" hint-placeholder-val="{{ true }}">
+              <div role="group" aria-label="Language" style="display: flex; flex-direction: column; gap: 6px;">
+                <span style="font-size: 12px; line-height: 16px; color: var(--pp-muted);">Language</span>
+                <div style="display: flex; padding: 2px; border-radius: 8px; background: var(--pp-bg);">
+                  <sc-for list="{{trayLangs}}" as="tl" hint-placeholder-count="2">
+                    <button type="button" class="pp-b" lang="{{tl.code}}" aria-pressed="{{tl.on}}" onClick="{{tl.pick}}" style="{{tl.style}}">{{tl.label}}</button>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{showTrayDevices}}" hint-placeholder-val="{{ true }}">
+              <div role="group" aria-label="Device" style="display: flex; flex-direction: column; gap: 6px;">
+                <span style="font-size: 12px; line-height: 16px; color: var(--pp-muted);">Device</span>
+                <div style="display: flex; flex-wrap: wrap; padding: 2px; border-radius: 8px; background: var(--pp-bg);">
+                  <sc-for list="{{trayDevs}}" as="td" hint-placeholder-count="4">
+                    <button type="button" class="pp-b" aria-pressed="{{td.on}}" title="{{td.title}}" onClick="{{td.pick}}" style="{{td.style}}">{{td.label}}</button>
+                  </sc-for>
+                </div>
+                <span style="font-size: 12px; line-height: 16px; color: var(--pp-muted);">{{trayDevNote}}</span>
+                <sc-if value="{{showFrameCtl}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid var(--pp-line);">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <button type="button" role="switch" aria-checked="{{frameChecked}}" onClick="{{toggleFrame}}" class="pp-b" style="min-height: 36px; padding: 0; display: inline-flex; align-items: center; gap: 10px; border: 0; background: transparent; color: var(--pp-ink); font-size: 13px; cursor: pointer;">
+              <span aria-hidden="true" style="{{frameTrack}}"><span style="{{frameKnob}}"></span></span>
+              Device frame
+            </button>
+            <sc-if value="{{canShot}}" hint-placeholder-val="{{ false }}">
+              <button type="button" class="pp-b pp-tool" onClick="{{takeShot}}" title="Snapshot of this screen, sent to the Screenshots board" style="min-height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d9d9e0; border-radius: 8px; background: #ffffff; color: var(--pp-ink); font-size: 13px; font-weight: 500; cursor: pointer;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+                Screenshot
+              </button>
+            </sc-if>
+          </div>
+          <sc-if value="{{frameHint}}" hint-placeholder-val="{{ false }}">
+            <span style="font-size: 12px; line-height: 16px; color: var(--pp-muted);">Pick Mobile, Tablet or Desktop to see the frame.</span>
+          </sc-if>
+          </div>
+                </sc-if>
+              </div>
+            </sc-if>
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+              <button type="button" class="pp-b pp-ghost" onClick="{{trayCancel}}" style="min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--pp-ink); font-size: 13px; cursor: pointer;">Cancel</button>
+              <button type="button" class="pp-b" onClick="{{traySave}}" style="{{traySaveStyle}}">Save</button>
+            </div>
+          </div>
+        </sc-if>
+      </sc-if>
+      <sc-if value="{{showTopRow}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px;">
+        <sc-if value="{{showDevices}}" hint-placeholder-val="{{ true }}">
+        <div role="group" aria-label="Device" style="display: flex; padding: 2px; border-radius: 8px; background: var(--pp-bg);">
+        <sc-for list="{{devices}}" as="dv" hint-placeholder-count="3">
+          <button type="button" class="pp-b" aria-pressed="{{dv.on}}" aria-label="{{dv.label}}" title="{{dv.title}}" onClick="{{dv.pick}}" style="{{dv.style}}">
+            <sc-if value="{{dv.isMobile}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"></rect><path d="M11 18.5h2"></path></svg></sc-if>
+            <sc-if value="{{dv.isTablet}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2"></rect><path d="M11 18.5h2"></path></svg></sc-if>
+            <sc-if value="{{dv.isDesktop}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="1.5"></rect><path d="M9 20.5h6M12 16.5v4"></path></svg></sc-if>
+          </button>
+        </sc-for>
+      </div>
+        </sc-if>
+        <sc-if value="{{showLangs}}" hint-placeholder-val="{{ true }}">
+        <div role="group" aria-label="Language for every screen" style="flex: none; display: flex; padding: 2px; border-radius: 6px; background: var(--pp-bg);">
+          <sc-for list="{{langs}}" as="l" hint-placeholder-count="2">
+            <button type="button" class="pp-b" lang="{{l.code}}" aria-label="{{l.label}}" aria-pressed="{{l.on}}" onClick="{{l.pick}}" style="{{l.style}}">{{l.short}}</button>
+          </sc-for>
+        </div>
+        </sc-if>
+      </div>
+      </sc-if>
+      <sc-if value="{{showFrameRow}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <button type="button" role="switch" aria-checked="{{frameChecked}}" onClick="{{toggleFrame}}" class="pp-b" style="min-height: 36px; padding: 0; display: inline-flex; align-items: center; gap: 10px; border: 0; background: transparent; color: var(--pp-ink); font-size: 13px; cursor: pointer;">
+              <span aria-hidden="true" style="{{frameTrack}}"><span style="{{frameKnob}}"></span></span>
+              Device frame
+            </button>
+            <sc-if value="{{canShot}}" hint-placeholder-val="{{ false }}">
+              <button type="button" class="pp-b pp-tool" onClick="{{takeShot}}" title="Snapshot of this screen, sent to the Screenshots board" style="min-height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d9d9e0; border-radius: 8px; background: #ffffff; color: var(--pp-ink); font-size: 13px; font-weight: 500; cursor: pointer;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+                Screenshot
+              </button>
+            </sc-if>
+          </div>
+          <sc-if value="{{frameHint}}" hint-placeholder-val="{{ false }}">
+            <span style="font-size: 12px; line-height: 16px; color: var(--pp-muted);">Pick Mobile, Tablet or Desktop to see the frame.</span>
+          </sc-if>
+        </div>
+      </sc-if>
+      <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 4px 4px 0;">
+        <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+          <span style="font-size: 12px; line-height: 16px; color: var(--pp-muted);">{{project}}</span>
+          <h1 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600;">{{name}}</h1>
+        </div>
+        <div style="flex: none; display: flex; gap: 2px;">
+          <sc-if value="{{showKeysBtn}}" hint-placeholder-val="{{ true }}">
+            <button type="button" class="pp-b pp-ghost" aria-expanded="{{keysExpanded}}" aria-controls="ppKeys" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" onClick="{{toggleKeys}}" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--pp-ink); cursor: pointer;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"></rect><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"></path></svg>
+            </button>
+          </sc-if>
+          <sc-if value="{{showEnterImm}}" hint-placeholder-val="{{ true }}">
+            <button type="button" class="pp-b pp-ghost" aria-pressed="false" aria-label="Immersive mode (full window)" title="Immersive mode (full window)" onClick="{{toggleImm}}" style="flex: none; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--pp-ink); cursor: pointer;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>
+            </button>
+          </sc-if>
+        </div>
+      </div>
+      <sc-if value="{{keysOpen}}" hint-placeholder-val="{{ false }}">
+        <div id="ppKeys" role="group" aria-labelledby="ppKeysLbl" class="pp-pop" style="box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--pp-line); border-radius: 10px; background: #ffffff; box-shadow: 0 8px 24px rgba(0,0,51,0.08);">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <span id="ppKeysLbl" style="font-size: 13px; line-height: 18px; font-weight: 600;">Keyboard shortcuts</span>
+            <button type="button" class="pp-b pp-ghost" aria-label="Close shortcuts" onClick="{{toggleKeys}}" style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: var(--pp-ink); cursor: pointer;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            </button>
+          </div>
+          <sc-for list="{{keyRows}}" as="kr" hint-placeholder-count="5">
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 13px; line-height: 18px;">
+              <kbd style="min-width: 28px; height: 26px; padding: 0 6px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #d9d9e0; border-radius: 6px; background: #ffffff; box-shadow: 0 2px 0 #d9d9e0; font-family: inherit; font-size: 12px; font-weight: 600; color: var(--pp-ink);">{{kr.k}}</kbd>
+              <span>{{kr.t}}</span>
+            </div>
+          </sc-for>
+          <span style="font-size: 12px; line-height: 16px; color: var(--pp-muted);">Keys work while the player has focus (click it first), never while you type in a field.</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{showGallery}}" hint-placeholder-val="{{ true }}">
+      <div role="group" aria-label="View" style="display: flex; padding: 2px; border-radius: 8px; background: var(--pp-bg);">
+        <button type="button" class="pp-b" aria-pressed="{{tabPlay.on}}" onClick="{{tabPlay.pick}}" style="{{tabPlay.style}}">Play</button>
+        <button type="button" class="pp-b" aria-pressed="{{tabAll.on}}" onClick="{{tabAll.pick}}" style="{{tabAll.style}}">All screens</button>
+      </div>
+      </sc-if>
+      
+    </div>
+
+    <sc-if value="{{isPlay}}" hint-placeholder-val="{{ true }}">
+      <sc-if value="{{showPanelTabs}}" hint-placeholder-val="{{ true }}">
+        <div role="tablist" aria-label="Player panel" onKeyDown="{{tabKey}}" style="display: flex; gap: 2px; margin: -8px -4px 0; border-bottom: 1px solid var(--pp-line);">
+          <sc-for list="{{panelTabs}}" as="pt" hint-placeholder-count="4">
+            <button type="button" role="tab" id="{{pt.id}}" data-pp-tab="1" aria-selected="{{pt.sel}}" aria-controls="ppPanel" title="{{pt.title}}" onClick="{{pt.pick}}" class="pp-b pp-tab" style="{{pt.style}}">
+              <span aria-hidden="true" style="position: relative; display: flex;">
+                <sc-if value="{{pt.isFlow}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"></circle><circle cx="18" cy="18" r="2.5"></circle><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"></path></svg></sc-if>
+                <sc-if value="{{pt.isPresets}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h10v17l-5-4-5 4z"></path></svg></sc-if>
+                <sc-if value="{{pt.isShare}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg></sc-if>
+                <sc-if value="{{pt.isCheck}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h9M8.5 3v2M6 5c.5 3 2.5 5.5 6 7M11 5c-.5 3-3 6-7 8"></path><path d="M13 21l4-9 4 9M14.5 18h5"></path></svg></sc-if>
+                <sc-if value="{{pt.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -6px; right: -10px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 9999px; background: #a33c00; color: #ffffff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;">{{pt.badge}}</span></sc-if>
+              </span>
+              <span>{{pt.label}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <div id="ppPanel" role="tabpanel" aria-labelledby="{{curTabId}}" key="{{ptab}}" class="pp-in" style="display: flex; flex-direction: column; gap: 20px;">
+      <sc-if value="{{tabFlow}}" hint-placeholder-val="{{ true }}">
+      <nav aria-label="Steps" style="display: flex; flex-direction: column; gap: 6px;">
+        <span id="ppStepLbl" style="padding: 0 4px; font-size: 12px; line-height: 16px; color: var(--pp-muted);">Step</span>
+        <div ref="{{ddRef}}" onKeyDown="{{ddKey}}" style="position: relative;">
+          <button type="button" data-pp-trigger="1" class="pp-b" aria-haspopup="listbox" aria-expanded="{{ddExpanded}}" aria-labelledby="ppStepLbl ppStepVal" onClick="{{ddToggle}}" style="{{ddStyle}}">
+            <span aria-hidden="true" style="{{curStep.dot}}">{{curStep.n}}</span>
+            <span id="ppStepVal" style="flex: 1 1 auto; min-width: 0; font-weight: 500;">{{curStep.t}}</span>
+            <span style="font-size: 12px; line-height: 16px; color: var(--pp-muted); white-space: nowrap;">{{curStep.note}}</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{ddChev}}"><path d="M4 6l4 4 4-4"></path></svg>
+          </button>
+          <sc-if value="{{ddOpen}}" hint-placeholder-val="{{ false }}">
+            <div role="listbox" aria-labelledby="ppStepLbl" class="pp-pop" style="position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20; box-sizing: border-box; padding: 4px; display: flex; flex-direction: column; gap: 2px; background: #ffffff; border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,0.12), 0 0 0 1px rgba(0,0,51,0.08); max-height: 70vh; overflow-y: auto;">
+              <sc-for list="{{steps}}" as="st" hint-placeholder-count="4">
+                <button type="button" role="option" data-pp-opt="1" class="pp-b pp-opt" aria-selected="{{st.ariaSel}}" onClick="{{st.pick}}" style="{{st.style}}">
+                  <span aria-hidden="true" style="{{st.dot}}">{{st.n}}</span>
+                  <span style="flex: 1 1 auto; min-width: 0; font-weight: 500;">{{st.t}}</span>
+                  <span style="font-size: 12px; line-height: 16px; color: var(--pp-muted); white-space: nowrap;">{{st.note}}</span>
+                  <span aria-hidden="true" style="width: 16px; height: 16px; flex: none; display: flex; align-items: center; justify-content: center;">
+                    <sc-if value="{{st.sel}}" hint-placeholder-val="{{ false }}">
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color: var(--pp-accent);"><path d="M3.5 8.5l3 3 6-7"></path></svg>
+                    </sc-if>
+                  </span>
+                </button>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+        <sc-if value="{{hasSubs}}" hint-placeholder-val="{{ true }}">
+          <div role="group" aria-label="{{subsLabel}}" class="pp-in" key="{{subsKey}}" style="display: flex; flex-direction: column; margin: 2px 0 0 19px; padding-left: 14px; border-left: 1px solid var(--pp-line);">
+            <sc-for list="{{subs}}" as="sb" hint-placeholder-count="3">
+              <button type="button" class="pp-b pp-sub" aria-current="{{sb.current}}" onClick="{{sb.pick}}" style="{{sb.style}}">
+                <span aria-hidden="true" style="{{sb.mark}}"></span>
+                {{sb.t}}
+              </button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </nav>
+
+      <sc-if value="{{showNextSection}}" hint-placeholder-val="{{ true }}">
+      <section aria-label="Next" class="pp-in" key="{{nextKey}}" style="display: flex; flex-direction: column; gap: 6px; padding-top: 16px; border-top: 1px solid var(--pp-line);">
+        <sc-for list="{{nexts}}" as="n" hint-placeholder-count="2">
+          <button type="button" class="pp-b" onClick="{{n.go}}" style="{{n.style}}">
+            <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0;">
+              <span>{{n.label}}</span>
+              <span style="{{n.toStyle}}">{{n.to}}</span>
+            </span>
+            <sc-if value="{{n.primary}}" hint-placeholder-val="{{ true }}">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none;"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+            </sc-if>
+          </button>
+        </sc-for>
+        <sc-if value="{{hasInfo}}" hint-placeholder-val="{{ false }}">
+          <p role="status" style="margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--pp-accent-soft); color: var(--pp-accent-ink); font-size: 13px; line-height: 18px;">{{info}}</p>
+        </sc-if>
+        <sc-if value="{{showBackRestart}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; gap: 4px; padding-top: 4px;">
+          <button type="button" class="pp-b pp-ghost" onClick="{{back}}" disabled="{{noBack}}" style="{{backStyle}}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
+            Back
+          </button>
+          <button type="button" class="pp-b pp-ghost" onClick="{{restart}}" style="min-height: 36px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 6px; background: transparent; color: var(--pp-ink); font-size: 13px; cursor: pointer;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>
+            Start over
+          </button>
+        </div>
+        </sc-if>
+      </section>
+      </sc-if>
+
+      <sc-if value="{{hasSwitches}}" hint-placeholder-val="{{ false }}">
+        <section aria-label="Switch on this screen" class="pp-in" key="{{switchKey}}" style="display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--pp-line);">
+          <sc-for list="{{switches}}" as="c" hint-placeholder-count="1">
+            <div role="group" aria-label="{{c.label}}" style="display: flex; flex-direction: column; gap: 6px;">
+              <span style="font-size: 12px; line-height: 16px; color: var(--pp-muted);">{{c.label}}</span>
+              <div style="display: flex; flex-wrap: wrap; padding: 2px; border-radius: 8px; background: var(--pp-bg);">
+                <sc-for list="{{c.opts}}" as="o" hint-placeholder-count="2">
+                  <button type="button" class="pp-b" aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="{{o.style}}">{{o.label}}</button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+          <sc-for list="{{events}}" as="e" hint-placeholder-count="1">
+            <button type="button" class="pp-b" onClick="{{e.fire}}" style="min-height: 44px; padding: 6px 10px; display: flex; align-items: center; gap: 8px; border: 1px solid #ffdcc3; border-radius: 8px; background: #fff7ed; color: var(--pp-ink); font-size: 13px; line-height: 18px; text-align: left; cursor: pointer;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a33c00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+              <span>{{e.label}} <span style="color: var(--pp-muted);">{{e.sub}}</span></span>
+            </button>
+          </sc-for>
+        </section>
+      </sc-if>
+      </sc-if>
+
+      <sc-if value="{{tabPresets}}" hint-placeholder-val="{{ false }}">
+        <section aria-label="Presets" style="display: flex; flex-direction: column; gap: 6px;">
+          <span style="padding: 0 4px; font-size: 12px; line-height: 16px; color: var(--pp-muted);">Named states. Click one to jump straight there.</span>
+          <sc-for list="{{presets}}" as="pr" hint-placeholder-count="3">
+            <button type="button" class="pp-b pp-preset" onClick="{{pr.go}}" style="{{pr.style}}">
+              <span aria-hidden="true" style="{{pr.iconStyle}}">
+                <sc-if value="{{pr.star}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"></path></svg></sc-if>
+                <sc-if value="{{pr.plain}}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"></path></svg></sc-if>
+                <sc-if value="{{pr.stale}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"></path><path d="M12 10v4M12 17h0"></path></svg></sc-if>
+              </span>
+              <span style="display: flex; flex-direction: column; gap: 1px; min-width: 0;">
+                <span style="font-weight: 500;">{{pr.t}}</span>
+                <span style="{{pr.metaStyle}}">{{pr.meta}}</span>
+              </span>
+            </button>
+          </sc-for>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{tabShare}}" hint-placeholder-val="{{ false }}">
+        <section aria-label="Share" style="display: flex; flex-direction: column; gap: 6px;">
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="pp-b pp-tool" onClick="{{copyLink}}" style="flex: 1 1 auto; min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #d9d9e0; border-radius: 8px; background: #ffffff; color: var(--pp-ink); font-size: 13px; font-weight: 500; cursor: pointer;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>
+              Copy link
+            </button>
+            <button type="button" class="pp-b pp-tool" aria-expanded="{{pasteExpanded}}" aria-controls="ppPaste" onClick="{{togglePaste}}" style="flex: 1 1 auto; min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #d9d9e0; border-radius: 8px; background: #ffffff; color: var(--pp-ink); font-size: 13px; font-weight: 500; cursor: pointer;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"></rect><path d="M9 4V3h6v1M9 11h6M9 15h4"></path></svg>
+              Paste code
+            </button>
+          </div>
+          <span style="padding: 0 4px; font-size: 12px; line-height: 16px; color: var(--pp-muted);">{{shareNote}}</span>
+          <sc-if value="{{pasteOpen}}" hint-placeholder-val="{{ false }}">
+            <div id="ppPaste" class="pp-pop" style="box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--pp-line); border-radius: 10px; background: #ffffff;">
+              <label for="ppPasteIn" style="font-size: 12px; line-height: 16px; color: var(--pp-muted);">Paste the code, or the whole copied message</label>
+              <input id="ppPasteIn" ref="{{pasteRef}}" type="text" onKeyDown="{{pasteKey}}" placeholder="PP1:…" autocomplete="off" spellcheck="false" style="min-height: 40px; padding: 0 10px; box-sizing: border-box; border: 1px solid #d9d9e0; border-radius: 8px; font-family: inherit; font-size: 13px; color: var(--pp-ink);">
+              <sc-if value="{{hasPasteErr}}" hint-placeholder-val="{{ false }}">
+                <p role="alert" style="margin: 0; padding: 8px 10px; border-radius: 8px; background: #fff7ed; color: #a33c00; font-size: 13px; line-height: 18px;">{{pasteErr}}</p>
+              </sc-if>
+              <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button type="button" class="pp-b pp-ghost" onClick="{{cancelPaste}}" style="min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--pp-ink); font-size: 13px; cursor: pointer;">Cancel</button>
+                <button type="button" class="pp-b" onClick="{{goPaste}}" style="{{traySaveStyle}}">Open state</button>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{boxShare}}" hint-placeholder-val="{{ false }}">
+            <div class="pp-pop" style="box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 8px; border: 1px solid #ffdcc3; border-radius: 10px; background: #fff7ed;">
+              <label for="ppBoxShare" style="font-size: 12px; line-height: 16px; color: #a33c00;">{{copyBoxTitle}}</label>
+              <textarea id="ppBoxShare" ref="{{boxRef}}" readonly="readonly" rows="6" value="{{copyBoxText}}" onChange="{{noop}}" onFocus="{{boxSelect}}" style="width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #d9d9e0; border-radius: 6px; background: #ffffff; font-family: ui-monospace, monospace; font-size: 12px; line-height: 16px; color: var(--pp-ink); resize: vertical;"></textarea>
+              <button type="button" class="pp-b pp-ghost" onClick="{{closeBox}}" style="align-self: flex-end; min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--pp-ink); font-size: 13px; cursor: pointer;">Close</button>
+            </div>
+          </sc-if>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{tabCheck}}" hint-placeholder-val="{{ false }}">
+        <section aria-label="Translation check" style="display: flex; flex-direction: column; gap: 6px;">
+          <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 4px;">
+            <span style="font-size: 12px; line-height: 16px; color: var(--pp-muted);">Translation check</span>
+            <span style="font-size: 12px; line-height: 16px; color: var(--pp-muted);">{{trCount}}</span>
+          </div>
+          <p role="status" style="{{trStatusStyle}}">{{trStatus}}</p>
+          <sc-if value="{{hasMiss}}" hint-placeholder-val="{{ false }}">
+            <ul style="margin: 0; padding: 0 4px 0 22px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 18px;">
+              <sc-for list="{{missLines}}" as="ml" hint-placeholder-count="2">
+                <li>{{ml.t}}</li>
+              </sc-for>
+            </ul>
+          </sc-if>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+            <button type="button" class="pp-b pp-tool" onClick="{{copyTr}}" disabled="{{trCopyOff}}" style="flex: 1 1 auto; min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #d9d9e0; border-radius: 8px; background: #ffffff; color: var(--pp-ink); font-size: 13px; font-weight: 500; cursor: pointer;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg>
+              Copy list
+            </button>
+            <sc-if value="{{hasTrList}}" hint-placeholder-val="{{ false }}">
+              <button type="button" class="pp-b pp-ghost" onClick="{{clearTr}}" style="min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--pp-ink); font-size: 13px; cursor: pointer;">Clear list</button>
+            </sc-if>
+          </div>
+          <span style="padding: 0 4px; font-size: 12px; line-height: 16px; color: var(--pp-muted);">Finds the “[EN]” marker only. Copy adds this screen to the list.</span>
+          <sc-if value="{{boxTr}}" hint-placeholder-val="{{ false }}">
+            <div class="pp-pop" style="box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 8px; border: 1px solid #ffdcc3; border-radius: 10px; background: #fff7ed;">
+              <label for="ppBoxTr" style="font-size: 12px; line-height: 16px; color: #a33c00;">{{copyBoxTitle}}</label>
+              <textarea id="ppBoxTr" ref="{{boxRef}}" readonly="readonly" rows="8" value="{{copyBoxText}}" onChange="{{noop}}" onFocus="{{boxSelect}}" style="width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #d9d9e0; border-radius: 6px; background: #ffffff; font-family: ui-monospace, monospace; font-size: 12px; line-height: 16px; color: var(--pp-ink); resize: vertical;"></textarea>
+              <button type="button" class="pp-b pp-ghost" onClick="{{closeBox}}" style="align-self: flex-end; min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--pp-ink); font-size: 13px; cursor: pointer;">Close</button>
+            </div>
+          </sc-if>
+        </section>
+      </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isAll}}" hint-placeholder-val="{{ false }}">
+      <nav aria-label="Jump to" style="display: flex; flex-direction: column; gap: 2px;">
+        <sc-for list="{{sections}}" as="sec" hint-placeholder-count="4">
+          <a href="{{sec.href}}" class="pp-b pp-jump" style="min-height: 40px; padding: 0 8px; display: flex; align-items: center; gap: 10px; border-radius: 8px; color: var(--pp-ink); text-decoration: none;">
+            <span aria-hidden="true" style="width: 24px; height: 24px; flex: none; border-radius: 9999px; display: flex; align-items: center; justify-content: center; background: var(--pp-bg); color: #3c4047; font-size: 12px; font-weight: 600;">{{sec.n}}</span>
+            <span style="flex: 1 1 auto; font-weight: 500;">{{sec.t}}</span>
+            <span style="font-size: 12px; color: var(--pp-muted);">{{sec.count}}</span>
+          </a>
+        </sc-for>
+      </nav>
+    </sc-if>
+  </aside>
+  </sc-if>
+
+  <sc-if value="{{fabShown}}" hint-placeholder-val="{{ false }}">
+    <button type="button" ref="{{fabRef}}" class="pp-b pp-fab pp-fab-in" aria-label="Show player controls. Arrow keys move this button." title="Player controls · drag to move" onClick="{{fabClick}}" onPointerDown="{{fabDown}}" onPointerMove="{{fabMove}}" onPointerUp="{{fabUp}}" onKeyDown="{{fabKey}}" style="{{fabStyle}}">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"></path><circle cx="16" cy="6" r="2"></circle><circle cx="10" cy="12" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>
+      <span aria-hidden="true" style="{{fabBadge}}">{{curStep.n}}</span>
+    </button>
+  </sc-if>
+
+  <main style="{{mainStyle}}">
+
+    <sc-if value="{{isPlay}}" hint-placeholder-val="{{ true }}">
+      <div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 12px;">
+        <sc-if value="{{showStageHead}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px;">
+          <h2 aria-live="polite" style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600;">{{curTitle}}</h2>
+          <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px;">
+            <sc-if value="{{hasDoc}}" hint-placeholder-val="{{ false }}">
+              <a href="{{docHref}}" target="_blank" rel="noopener" style="font-size: 13px; line-height: 18px;">Doc</a>
+            </sc-if>
+            <sc-if value="{{hasFigma}}" hint-placeholder-val="{{ false }}">
+              <a href="{{figmaHref}}" target="_blank" rel="noopener" style="font-size: 13px; line-height: 18px;">Figma</a>
+            </sc-if>
+            <sc-if value="{{hasBoard}}" hint-placeholder-val="{{ true }}">
+              <a href="{{openHref}}" style="font-size: 13px; line-height: 18px;">Open board</a>
+            </sc-if>
+          </div>
+        </div>
+        </sc-if>
+        <div ref="{{stageRef}}" style="{{stageStyle}}">
+          <div class="pp-fit" style="{{fitStyle}}">
+            <div key="{{stageKey}}" ref="{{innerRef}}" class="pp-in" style="{{innerStyle}}">
+              <div style="{{screenStyle}}">
+                <dc-import name="Flow" screen="{{screen}}" state="{{stateJson}}" shared="{{sharedJson}}" device="{{stageDevice}}" lang="{{lang}}" fit="{{fit}}" on-go="{{onGo}}" on-shared="{{onShared}}" hint-size="{{hint}}"></dc-import>
+              </div>
+              <sc-for list="{{frameBits}}" as="fb" hint-placeholder-count="0">
+                <span aria-hidden="true" style="{{fb.style}}"></span>
+              </sc-for>
+              <sc-if value="{{hasBezel}}" hint-placeholder-val="{{ false }}">
+                <img src="{{bezelSrc}}" alt="" aria-hidden="true" draggable="false" style="{{bezelStyle}}">
+              </sc-if>
+            </div>
+            <sc-if value="{{flashOn}}" hint-placeholder-val="{{ false }}">
+              <span key="{{flashKey}}" aria-hidden="true" class="pp-flash" style="position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 6; border-radius: 12px; background: #ffffff; pointer-events: none;"></span>
+            </sc-if>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isAll}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 32px;">
+        <sc-for list="{{sections}}" as="sec" hint-placeholder-count="3">
+          <section id="{{sec.id}}" aria-label="{{sec.t}}" style="display: flex; flex-direction: column; gap: 12px;">
+            <h2 style="margin: 0; font-size: 18px; line-height: 26px; font-weight: 600;">{{sec.n}} · {{sec.t}}</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px;">
+              <sc-for list="{{sec.cards}}" as="c" hint-placeholder-count="3">
+                <article class="pp-card" style="display: flex; flex-direction: column; overflow: hidden; background: #ffffff; border: 1px solid var(--pp-line); border-radius: 12px;">
+                  <div style="display: flex; justify-content: center; padding: 12px; background: var(--pp-stage);">
+                    <div aria-hidden="true" style="position: relative; width: 300px; height: 188px; overflow: hidden;">
+                      <div style="{{c.thumb}}">
+                        <dc-import name="Flow" screen="{{c.k}}" state="{{c.stateJson}}" shared="{{sharedJson}}" device="{{device}}" lang="{{lang}}" thumb="true" hint-size="{{c.hint}}"></dc-import>
+                      </div>
+                    </div>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; flex-grow: 1;">
+                    <div style="display: flex; flex-direction: column; gap: 2px;">
+                      <h3 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600;">{{c.t}}</h3>
+                      <span style="font-size: 13px; line-height: 18px; color: var(--pp-muted);">{{c.meta}}</span>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: auto;">
+                      <button type="button" class="pp-b" onClick="{{c.play}}" style="min-height: 36px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 8px; background: var(--pp-accent); color: #ffffff; font-size: 13px; font-weight: 500; cursor: pointer;">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M7 5l12 7-12 7z"></path></svg>
+                        Play from here
+                      </button>
+                      <sc-if value="{{c.hasBoard}}" hint-placeholder-val="{{ true }}">
+                        <a href="{{c.href}}" style="font-size: 13px;">Open board</a>
+                      </sc-if>
+                    </div>
+                  </div>
+                </article>
+              </sc-for>
+            </div>
+          </section>
+        </sc-for>
+      </div>
+    </sc-if>
+  </main>
+
+  <div role="status" aria-live="polite" style="position: fixed; left: 50%; bottom: 24px; z-index: 80; transform: translateX(-50%); pointer-events: none;">
+    <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+      <span key="{{toastKey}}" class="pp-pop" style="display: inline-block; max-width: calc(100vw - 48px); padding: 8px 14px; box-sizing: border-box; border-radius: 9999px; background: #1c2024; color: #ffffff; font-size: 13px; line-height: 18px; box-shadow: 0 8px 24px rgba(0,0,51,0.22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{toast}}</span>
+    </sc-if>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1880,"height":1200}}'>
+class Component extends DCLogic {
+
+  // ===================================================================
+  // 1 · YOUR FLOW. This is the only part to edit for a new project.
+  //     Also rename <dc-import name="Flow"> (2 places) to your flow component.
+  // ===================================================================
+  cfg() {
+    return {
+      // Sidebar header: project name (small) over the flow's name.
+      // Features: switch any part off with false. Missing key = on.
+      features: {
+        devices: true,      // device icons (off = always startDevice)
+        language: true,     // EN/SV switch (off = always startLang)
+        gallery: true,      // Play / All screens tabs + gallery
+        openBoard: true,    // "Open board" link next to the screen title
+        subScreens: true,   // list of screens inside the current step
+        next: true,         // main next button + 2 small links
+        backRestart: true,  // Back + Start over
+        switches: true,     // per-screen switches (controls)
+        events: true,       // events (time passes, deadline…)
+        rules: true,        // safety rules after every change
+        shared: true,       // onMove: shared data across screens and boards
+        remember: true,     // remembers tab, screen, switches and device after a reload
+        sync: true,         // two-way sync with the flow board on its own
+        clickThrough: true, // data-go and board links inside the stage move the player
+        immersive: true,    // full-window mode: floating panel that collapses to a movable icon
+        deviceFrame: true,  // "Device frame" switch: real bezels from `bezels` if you add any; a drawn body otherwise
+        screenshots: true,  // Screenshot button next to the switch (frame on): sends a snapshot to the Screenshots board
+        // Round 1 (24 Nov)
+        share: true,        // Copy link (canvas link + state code) and Paste code
+        presets: true,      // named states from `presets`, with an out-of-date check
+        shortcuts: true,    // ← → back / next · L language · D device · ? the list (only while the player has focus)
+        translationCheck: true // flags "[EN]" lines on the screen; copy a list across screens
+      },
+      // Canvas link for Copy link (the canvas can't pass state in a link, so a state code goes with it).
+      // Paste your canvas's link here; add #play-<Board> to open straight on the player.
+      link: '',
+      // Open in immersive mode (only if features.immersive is on).
+      startImmersive: false,
+      // Device frame on at the start (each viewer's switch is remembered after that).
+      startFrame: false,
+      project: 'Prototype player',
+      name: 'Demo flow',
+      // Storage and channel names: <prefix>-player (your place), <prefix>-flow (sync), <prefix>-shared (shared data).
+      // Use a new prefix per project, and the same one in your flow component.
+      prefix: 'proto',
+      langKey: 'proto-lang',
+      langs: [['en', 'English', 'EN'], ['sv', 'Svenska', 'SV']],
+      startLang: 'en',
+      devices: { mobile: [390, 844, 'Mobile'], tablet: [744, 1133, 'Tablet'], desktop: [1440, 900, 'Desktop'] },
+      // Real device bezels (optional). Upload your own device images to the canvas and add them here, e.g.
+      // mobile: { name: 'Phone', src: '/_blob/<id>', w: 467, h: 900, x: 38, y: 28, screen: [390, 844] }
+      // w × h = the whole image; x, y = where the screen sits; screen = the device size it fits.
+      // A device with no bezel (or another size) gets the drawn frame instead.
+      bezels: {},
+      startDevice: 'desktop',
+      theme: { accent: '#306c78', accentInk: '#133137', accentSoft: '#f4fafb', accentDone: '#cce6eb', ink: '#1c2024', muted: '#60646c', line: '#e0e1e6', bg: '#f0f0f3', stage: '#e4e5ea' },
+      // The flow's data. `screen` is required; add any keys your screens read.
+      defaults: { screen: 'welcome', count: 3, days: 3 },
+      // Steps in the step dropdown, in order.
+      steps: [
+        { k: 'start', n: '1', t: 'Start' },
+        { k: 'browse', n: '2', t: 'Browse' },
+        { k: 'finish', n: '3', t: 'Finish', note: 'Last step' }
+      ],
+      // Screens. st = step · board = the board "Open board" jumps to (file name without .dc.html) ·
+      // ctl = switches · ev = events · hide = only reached through a next · size = [w, h] to override the device frame.
+      // doc / figma = optional links (Doc section, Figma node): shown next to "Open board" and sent with Copy link.
+      // nx = next actions, first one is the main button: [label, screen, patch] or { label, info } for "no screen yet",
+      //      or a function (d, shared) returning that list.
+      screens: [
+        { k: 'welcome', st: 'start', t: 'Welcome', board: 'Flow', nx: [['Start', 'list']] },
+        { k: 'list', st: 'browse', t: 'List', board: 'Flow', ctl: ['count'],
+          nx: function (d) { return d.count > 0 ? [['Open an item', 'item'], ['Back to start', 'welcome']] : [['Back to start', 'welcome']]; } },
+        { k: 'item', st: 'browse', t: 'Item', board: 'Flow', ctl: ['days'], ev: ['tick', 'deadline'],
+          nx: [['Choose this item', 'confirm'], ['Back to the list', 'list']] },
+        { k: 'confirm', st: 'finish', t: 'Confirm', board: 'Flow', nx: [['Confirm', 'done'], ['Cancel', 'item']] },
+        { k: 'done', st: 'finish', t: 'Done', board: 'Flow',
+          nx: [{ label: 'Send a reminder', info: 'No screen for this step yet.' }, ['Back to start', 'welcome']] },
+        { k: 'ended', st: 'finish', t: 'Ended', board: 'Flow', hide: true, nx: [['Back to start', 'welcome']] }
+      ],
+      // Presets: named states. d = the data (screen required; keys must exist in defaults) · device · lang · star = main path.
+      // A preset whose screen, data key or switch value no longer exists shows "Out of date" instead of failing quietly.
+      presets: [
+        { k: 'happy', t: 'Happy path', star: true, d: { screen: 'confirm', count: 3, days: 3 } },
+        { k: 'empty', t: 'Empty list', d: { screen: 'list', count: 0 } },
+        { k: 'lastday', t: 'Last day on mobile', d: { screen: 'item', days: 0 }, device: 'mobile', lang: 'sv' },
+        // Out of date on purpose, to show the notice. Delete it in your copy.
+        { k: 'old', t: 'Old review step', d: { screen: 'review' } }
+      ],
+      // Switches: a key in the data and its options [value, label].
+      controls: {
+        count: { label: 'Items in the list', key: 'count', opts: [[0, '0'], [1, '1'], [3, '3'], [8, '8']] },
+        days: { label: 'Days left', key: 'days', opts: [[5, '5'], [3, '3'], [1, '1'], [0, 'Last day']] }
+      },
+      // Events: things outside the user's control. fire(d, shared) returns { go, patch, info }.
+      events: {
+        tick: { label: '+1 day', sub: '· time passes', fire: function (d) { return d.days <= 0 ? { go: 'ended' } : { patch: { days: d.days - 1 } }; } },
+        deadline: { label: 'Deadline passes', sub: '· the item closes', fire: function () { return { go: 'ended' }; } }
+      },
+      // Safety rules: fix impossible states after every change.
+      rules: function (d) {
+        if (d.screen === 'item' && d.count < 1) d.count = 1;
+        if (d.screen === 'ended') d.days = 0;
+        return d;
+      },
+      // Runs when the screen changes; return a patch for the shared data (or null).
+      onMove: function (from, to, d, sh) {
+        if (from === 'confirm' && to === 'done') return { chosen: (sh.chosen || 0) + 1 };
+        return null;
+      }
+    };
+  }
+
+  // ===================================================================
+  // 2 · ENGINE. No need to edit below.
+  // ===================================================================
+  constructor(props) {
+    super(props);
+    var self = this, c = this.cfg();
+    this._id = 'pp' + Math.random().toString(36).slice(2, 10);
+    this._lastTs = 0;
+    this._fabEl = null; this._drag = null; this._dragged = false;
+    this.fabRef = function (el) { self._fabEl = el; };
+    this._onResize = function () { self._measure(); };
+    this._stageEl = null; this._ddEl = null; this._ro = null; this._bc = null; this._langBc = null; this._shBc = null;
+    this.stageRef = function (el) { self._stageEl = el; self._observe(); };
+    this.ddRef = function (el) { self._ddEl = el; };
+    this._pasteEl = null; this._boxEl = null; this._mo = null; this._scanT = null; this._toastT = null;
+    this.pasteRef = function (el) { self._pasteEl = el; };
+    this.boxRef = function (el) { self._boxEl = el; };
+    this._innerEl = null; this.innerRef = function (el) { self._innerEl = el; };
+    this._onClick = function (e) { self._intercept(e); };
+    this._onDown = function (e) { if (self.state && self.state.ddOpen && self._ddEl && !self._ddEl.contains(e.target)) self.setState({ ddOpen: false }); };
+    this._onStorage = function (e) {
+      if (!e || !e.key) return;
+      try {
+        if (e.key === c.prefix + '-flow' && e.newValue) self._receive(JSON.parse(e.newValue));
+        if (e.key === c.prefix + '-shared') self.setState({ sh: e.newValue ? JSON.parse(e.newValue) : {} });
+        if (e.key === c.langKey && (e.newValue === 'en' || e.newValue === 'sv') && self._f('language')) self.setState({ lang: e.newValue });
+      } catch (err) {}
+    };
+    var base = { tab: 'play', d: this._rules(Object.assign({}, c.defaults)), device: c.startDevice, lang: c.startLang, hist: [], info: '', nonce: 0, sh: {}, stageW: 0, stageH: 0,
+      imm: !!c.startImmersive && this._f('immersive'), col: false, fx: null, fy: null,
+      immDev: 'auto', tray: false, draftLang: null, draftDev: null, frameOn: !!c.startFrame, flashN: 0,
+      ptab: 'flow', keys: false, paste: false, pasteErr: '', copyBox: null, toast: '', toastN: 0, miss: [], trList: [] };
+    // Remembers your place: same tab, screen, switches and device after a reload.
+    if (this._f('remember')) try {
+      var raw = window.localStorage ? window.localStorage.getItem(c.prefix + '-player') : null;
+      var saved = raw ? JSON.parse(raw) : null;
+      if (saved && typeof saved === 'object') {
+        if (saved.tab === 'play' || saved.tab === 'all') base.tab = saved.tab;
+        if (saved.d && this.find(saved.d.screen)) base.d = this._rules(Object.assign({}, c.defaults, saved.d));
+        if (c.devices[saved.device]) base.device = saved.device;
+        if (this._f('immersive') && typeof saved.imm === 'boolean') { base.imm = saved.imm; base.col = !!saved.col; }
+        if (typeof saved.fx === 'number' && typeof saved.fy === 'number') { base.fx = saved.fx; base.fy = saved.fy; }
+        if (saved.immDev === 'auto' || c.devices[saved.immDev]) base.immDev = saved.immDev;
+        if (typeof saved.frame === 'boolean') base.frameOn = saved.frame;
+        if (typeof saved.ptab === 'string') base.ptab = saved.ptab;
+      }
+    } catch (e) {}
+    try { var lv = window.localStorage ? window.localStorage.getItem(c.langKey) : null; if (lv) base.lang = lv; } catch (e) {}
+    if (!this._f('language')) base.lang = c.startLang;
+    if (!this._f('devices')) { base.device = c.startDevice; base.immDev = 'auto'; }
+    if (!this._f('gallery')) base.tab = 'play';
+    try { var sv = window.localStorage ? window.localStorage.getItem(c.prefix + '-shared') : null; if (sv) base.sh = JSON.parse(sv) || {}; } catch (e) {}
+    this.state = base;
+  }
+
+  componentDidMount() {
+    var self = this, c = this.cfg();
+    try { window.addEventListener('click', this._onClick, true); } catch (e) {}
+    try { window.addEventListener('pointerdown', this._onDown, true); } catch (e) {}
+    try { window.addEventListener('storage', this._onStorage); } catch (e) {}
+    try { window.addEventListener('resize', this._onResize); } catch (e) {}
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        this._bc = new BroadcastChannel(c.prefix + '-flow');
+        this._bc.onmessage = function (e) { self._receive(e && e.data); };
+        this._langBc = new BroadcastChannel(c.langKey);
+        this._langBc.onmessage = function (e) { if (e && typeof e.data === 'string' && self._f('language')) self.setState({ lang: e.data }); };
+        this._shBc = new BroadcastChannel(c.prefix + '-shared');
+        this._shBc.onmessage = function (e) { if (e && e.data && typeof e.data === 'object') self.setState({ sh: e.data }); };
+      }
+    } catch (e) {}
+    this._observe();
+    setTimeout(function () { self._post(self.state); }, 300);
+  }
+
+  componentWillUnmount() {
+    try { window.removeEventListener('click', this._onClick, true); } catch (e) {}
+    try { window.removeEventListener('pointerdown', this._onDown, true); } catch (e) {}
+    try { window.removeEventListener('storage', this._onStorage); } catch (e) {}
+    try { window.removeEventListener('resize', this._onResize); } catch (e) {}
+    try { if (this._ro) this._ro.disconnect(); } catch (e) {}
+    try { if (this._mo) this._mo.disconnect(); } catch (e) {}
+    clearTimeout(this._scanT); clearTimeout(this._toastT);
+    [this._bc, this._langBc, this._shBc].forEach(function (b) { try { if (b) b.close(); } catch (e) {} });
+  }
+
+  componentDidUpdate(pp, ps) {
+    var s = this.state;
+    if (!ps || ps.lang !== s.lang || ps.tab !== s.tab || ps.nonce !== s.nonce || (ps.d && ps.d.screen) !== s.d.screen) this._queueScan();
+  }
+
+  // Feature switches: missing key = on, so older copies keep working.
+  _f(k) { var f = this.cfg().features || {}; return f[k] !== false; }
+
+  find(k) { var l = this.cfg().screens; for (var i = 0; i < l.length; i++) if (l[i].k === k) return l[i]; return null; }
+  _rules(d) { var r = this.cfg().rules; return (r && this._f('rules')) ? (r(d) || d) : d; }
+  _size(sc, device) { var c = this.cfg(); var dv = c.devices[device] || c.devices[c.startDevice]; return sc && sc.size ? sc.size : [dv[0], dv[1]]; }
+
+  // Auto-fit: the frame shrinks to the stage width.
+  _observe() {
+    var self = this;
+    if (typeof ResizeObserver === 'undefined') { this._measure(); return; }
+    try {
+      if (!this._ro) this._ro = new ResizeObserver(function () { self._measure(); });
+      this._ro.disconnect();
+      if (this._stageEl) this._ro.observe(this._stageEl);
+    } catch (e) {}
+    this._measure();
+    // Translation check: rescan when the screen's text changes.
+    try {
+      if (typeof MutationObserver !== 'undefined') {
+        if (!this._mo) this._mo = new MutationObserver(function () { self._queueScan(); });
+        this._mo.disconnect();
+        if (this._stageEl) this._mo.observe(this._stageEl, { childList: true, subtree: true, characterData: true });
+      }
+    } catch (e) {}
+    this._queueScan();
+  }
+
+  // ---- Round 1 · Translation check -------------------------------------
+  // Finds text with the "[EN]" marker on the current screen, outlines it and lists it.
+  _queueScan() { var self = this; clearTimeout(this._scanT); this._scanT = setTimeout(function () { self._scan(); }, 80); }
+  _scan() {
+    var s = this.state, c = this.cfg(), root = this._stageEl;
+    if (!s) return;
+    var lines = [];
+    try {
+      if (root) Array.prototype.forEach.call(root.querySelectorAll('[data-pp-miss]'), function (el) { el.removeAttribute('data-pp-miss'); });
+      if (root && this._f('translationCheck') && s.lang !== c.langs[0][0] && typeof document !== 'undefined') {
+        var w = document.createTreeWalker(root, 4), n;
+        while ((n = w.nextNode())) {
+          if (String(n.nodeValue).indexOf('[EN]') < 0) continue;
+          var el = n.parentElement; if (!el) continue;
+          el.setAttribute('data-pp-miss', '1');
+          var t = String(el.textContent || '').replace(/\[EN\]\s*/g, '').replace(/\s+/g, ' ').trim();
+          if (t && lines.indexOf(t) < 0) lines.push(t);
+        }
+      }
+    } catch (e) {}
+    if (lines.join('\n') !== (s.miss || []).join('\n')) this.setState({ miss: lines });
+  }
+  _page() { var c = this.cfg(), cur = this.find(this.state.d.screen) || c.screens[0]; var st = c.steps.filter(function (x) { return x.k === cur.st; })[0]; return cur.t + (st ? ' (' + st.n + ' · ' + st.t + ')' : ''); }
+  _trSum(list) { var n = 0; list.forEach(function (x) { n += x.lines.length; }); return list.length + (list.length === 1 ? ' page' : ' pages') + ' · ' + n + (n === 1 ? ' line' : ' lines'); }
+  _trCopy() {
+    var s = this.state, c = this.cfg(), page = this._page();
+    var list = (s.trList || []).map(function (x) { return { page: x.page, lines: x.lines.slice() }; });
+    if ((s.miss || []).length) {
+      var ex = list.filter(function (x) { return x.page === page; })[0];
+      if (!ex) { ex = { page: page, lines: [] }; list.push(ex); }
+      s.miss.forEach(function (l) { if (ex.lines.indexOf(l) < 0) ex.lines.push(l); });
+    }
+    if (!list.length) return;
+    this.setState({ trList: list });
+    var src = c.langs[0][1], view = this._langName(s.lang !== c.langs[0][0] ? s.lang : (c.langs[1] || c.langs[0])[0]);
+    var out = ['Still in ' + src + ' (' + view + ' view) · ' + (c.project ? c.project + ' · ' : '') + c.name, ''];
+    list.forEach(function (x) { out.push(x.page); x.lines.forEach(function (l) { out.push('- ' + l); }); out.push(''); });
+    this._copy(out.join('\n').trim(), 'Copied · ' + this._trSum(list), 'tr');
+  }
+
+  // ---- Round 1 · Share & presets ---------------------------------------
+  _toast(text) {
+    var self = this;
+    clearTimeout(this._toastT);
+    this.setState({ toast: text, toastN: (this.state.toastN || 0) + 1 });
+    this._toastT = setTimeout(function () { self.setState({ toast: '' }); }, 2200);
+  }
+  // Clipboard first; if the canvas blocks it, show the text in a box to copy by hand.
+  _copy(text, okMsg, where) {
+    var self = this;
+    var fallback = function () {
+      self.setState({ copyBox: { where: where, text: text } });
+      setTimeout(function () { try { if (self._boxEl) { self._boxEl.focus(); self._boxEl.select(); } } catch (e) {} }, 30);
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { self.setState({ copyBox: null }); self._toast(okMsg); }, fallback);
+        return;
+      }
+    } catch (e) {}
+    fallback();
+  }
+  _b64(str) { var b; try { b = btoa(unescape(encodeURIComponent(str))); } catch (e) { b = btoa(str); } return b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  _unb64(b) { b = b.replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '='; var j = atob(b); try { j = decodeURIComponent(escape(j)); } catch (e) {} return JSON.parse(j); }
+  // State code: PP1:<prefix>:<data>. Holds the screen, the data that differs from defaults, device and language.
+  _stateCode() {
+    var c = this.cfg(), s = this.state, d = {};
+    Object.keys(s.d).forEach(function (k) { if (k === 'screen' || String(s.d[k]) !== String(c.defaults[k])) d[k] = s.d[k]; });
+    var o = { d: d };
+    if (this._f('devices')) o.v = s.imm ? (s.immDev || 'auto') : s.device;
+    if (this._f('language')) o.l = s.lang;
+    return 'PP1:' + c.prefix + ':' + this._b64(JSON.stringify(o));
+  }
+  _langName(l) { var o = this.cfg().langs.filter(function (x) { return x[0] === l; })[0]; return o ? o[1] : l; }
+  _devName(k) { var c = this.cfg(); return k === 'auto' ? 'Auto' : (c.devices[k] ? c.devices[k][2] : k); }
+  _shareText() {
+    var c = this.cfg(), s = this.state, cur = this.find(s.d.screen) || c.screens[0];
+    var head = [c.name, this._page()];
+    if (this._f('language')) head.push(this._langName(s.lang));
+    if (this._f('devices')) head.push(this._devName(s.imm ? (s.immDev || 'auto') : s.device));
+    var out = [head.join(' · ')];
+    if (c.link) out.push('Open: ' + c.link);
+    out.push((c.link ? 'Then paste' : 'Open the canvas and paste') + ' this code in the player (Share › Paste code): ' + this._stateCode());
+    if (cur.doc) out.push('Doc: ' + cur.doc);
+    if (cur.figma) out.push('Figma: ' + cur.figma);
+    return out.join('\n');
+  }
+  // Checks a state against the flow as it is now. strict (presets): data keys and switch values must exist too.
+  _stale(d, strict) {
+    var c = this.cfg();
+    if (!d || !d.screen) return 'no screen set';
+    if (!this.find(d.screen)) return 'screen "' + d.screen + '" removed';
+    if (!strict) return '';
+    var bad = Object.keys(d).filter(function (k) { return k !== 'screen' && !(k in c.defaults); });
+    if (bad.length) return 'unknown data ' + bad.join(', ');
+    var off = '';
+    Object.keys(c.controls || {}).forEach(function (id) {
+      var ct = c.controls[id];
+      if (off || !(ct.key in d)) return;
+      if (!ct.opts.some(function (o) { return String(o[0]) === String(d[ct.key]); })) off = ct.label + ' = ' + d[ct.key] + ' is no option';
+    });
+    return off;
+  }
+  // Opens a state from a code or a preset: { d, v (device), l (language) }.
+  _applyState(o) {
+    var c = this.cfg(), s = this.state, extra = { keys: false };
+    if (o.v && this._f('devices')) {
+      if (s.imm) { if (o.v === 'auto' || c.devices[o.v]) extra.immDev = o.v; }
+      else if (c.devices[o.v]) extra.device = o.v;
+    }
+    this.move(Object.assign({}, c.defaults, o.d || {}), extra);
+    if (o.l && o.l !== s.lang && this._f('language') && c.langs.some(function (x) { return x[0] === o.l; })) this.setLang(o.l);
+  }
+  _goPaste() {
+    var c = this.cfg(), raw = this._pasteEl ? this._pasteEl.value : '', self = this;
+    var err = function (t) { self.setState({ pasteErr: t }); };
+    var m = String(raw).match(/PP1:([A-Za-z0-9_-]+):([A-Za-z0-9_-]+)/);
+    if (!m) return err('No code found. A code starts with PP1:');
+    if (m[1] !== c.prefix) return err('This code belongs to another player (' + m[1] + ').');
+    var o; try { o = this._unb64(m[2]); } catch (e) { o = null; }
+    if (!o || typeof o !== 'object' || !o.d) return err('This code is broken. Copy it again.');
+    var st = this._stale(o.d, false);
+    if (st) return err('Out of date: ' + st + '. The flow changed after the code was copied.');
+    this.setState({ paste: false, pasteErr: '' });
+    this._applyState(o);
+    this._toast('Opened ' + this.find(o.d.screen).t);
+  }
+
+  // ---- Screenshots -----------------------------------------------------
+  // Screenshot = a PNG of the device (frame + screen) at 2x, made in the browser with html-to-image (asset in <head>).
+  // The image goes to IndexedDB ('pp-shots'), its details to localStorage (<prefix>-shots); the Screenshots board shows,
+  // copies and downloads them. Saved per browser.
+  _idb() {
+    return new Promise(function (res, rej) {
+      try {
+        var rq = indexedDB.open('pp-shots', 1);
+        rq.onupgradeneeded = function () { rq.result.createObjectStore('img'); };
+        rq.onsuccess = function () { res(rq.result); };
+        rq.onerror = function () { rej(rq.error); };
+      } catch (e) { rej(e); }
+    });
+  }
+  _putImg(id, blob) {
+    return this._idb().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction('img', 'readwrite'); tx.objectStore('img').put(blob, id);
+        tx.oncomplete = function () { db.close(); res(true); }; tx.onerror = function () { db.close(); rej(tx.error); };
+      });
+    });
+  }
+  _capture(ow, oh) {
+    var el = this._innerEl, lib = (typeof window !== 'undefined') ? window.htmlToImage : null;
+    if (!el || !lib || !lib.toBlob) return Promise.resolve(null);
+    var opts = { pixelRatio: 2, width: ow, height: oh, cacheBust: false, style: { transform: 'none', transformOrigin: 'top left', top: '0', left: '0', margin: '0' } };
+    return lib.toBlob(el, opts)
+      .catch(function () { return lib.toBlob(el, Object.assign({}, opts, { skipFonts: true })); })
+      .catch(function () { return null; });
+  }
+  _shot(info) {
+    var self = this, c = this.cfg(), s = this.state, cur = this.find(s.d.screen) || c.screens[0];
+    if (this._shooting) return;
+    this._shooting = true;
+    var st = c.steps.filter(function (x) { return x.k === cur.st; })[0];
+    var b = info.bezel;
+    var rec = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: new Date().toISOString(),
+      flow: c.name, k: cur.k, t: cur.t, step: st ? st.n + ' · ' + st.t : '',
+      d: s.d, sh: s.sh || {}, device: info.device, deviceName: this._devName(info.device), lang: s.lang, langName: this._langName(s.lang),
+      w: info.w, h: info.h, iw: info.ow, ih: info.oh, bezel: b ? { src: b.src, w: b.w, h: b.h, x: b.x, y: b.y, name: b.name || '' } : null,
+      drawn: info.drawn || null, code: this._stateCode(), img: false
+    };
+    this.setState({ flashN: (s.flashN || 0) + 1 });
+    this._capture(info.ow, info.oh).then(function (blob) {
+      if (!blob) return false;
+      return self._putImg(rec.id, blob).then(function () { return true; }, function () { return false; });
+    }).then(function (ok) {
+      rec.img = !!ok;
+      var key = c.prefix + '-shots', list = [];
+      try { list = JSON.parse(window.localStorage.getItem(key) || '[]') || []; } catch (e) { list = []; }
+      list.unshift(rec); list = list.slice(0, 24);
+      try { window.localStorage.setItem(key, JSON.stringify(list)); } catch (e) {}
+      try { if (typeof BroadcastChannel !== 'undefined') { var bc = new BroadcastChannel(key); bc.postMessage({ kind: 'shot', list: list }); bc.close(); } } catch (e) {}
+      self._toast(ok ? 'Screenshot saved · see the Screenshots board' : 'Couldn\'t make the image · saved as a live snapshot');
+      self._shooting = false;
+    });
+  }
+
+  // ---- Round 1 · Shortcuts ---------------------------------------------
+  // On the player's root only (not the window): keys work while the player has focus.
+  _rootKey(e) {
+    if (!this._f('shortcuts') || !e || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    var t = e.target, tag = t && t.tagName ? String(t.tagName).toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+    var c = this.cfg(), s = this.state, k = e.key, lk = String(k).toLowerCase();
+    if (k === 'Escape') { if (s.keys) { e.preventDefault(); this.setState({ keys: false }); } return; }
+    if (s.ddOpen) return;
+    if (k === '?') { e.preventDefault(); if (s.col) this.apply({ col: false, keys: true }); else this.setState({ keys: !s.keys }); return; }
+    if (k === 'ArrowLeft') { e.preventDefault(); this._back(); return; }
+    if (k === 'ArrowRight') { e.preventDefault(); this._forward(); return; }
+    if (lk === 'l' && this._f('language') && c.langs.length > 1) {
+      e.preventDefault();
+      var li = 0; c.langs.forEach(function (o, i) { if (o[0] === s.lang) li = i; });
+      var nl = c.langs[(li + 1) % c.langs.length];
+      if (s.tray) this.setState({ tray: false, draftLang: null, draftDev: null });
+      this.setLang(nl[0]); this._toast(nl[1]);
+      return;
+    }
+    if (lk === 'd' && this._f('devices')) {
+      e.preventDefault();
+      var list = (s.imm ? ['auto'] : []).concat(Object.keys(c.devices));
+      var now = s.imm ? (s.immDev || 'auto') : s.device;
+      var nd = list[(list.indexOf(now) + 1) % list.length];
+      var p = s.imm ? { immDev: nd } : { device: nd };
+      if (s.tray) { p.tray = false; p.draftLang = null; p.draftDev = null; }
+      this.apply(p); this._toast(this._devName(nd));
+    }
+  }
+  _back() {
+    var s = this.state, hs = s.hist;
+    if (!hs.length) { this._toast('Nothing to go back to'); return; }
+    var p = hs[hs.length - 1], ps = this.find(p.screen), cur = this.find(s.d.screen);
+    this.apply({ d: p, hist: hs.slice(0, -1), info: '', nonce: (ps && cur && ps.st === cur.st) ? s.nonce : s.nonce + 1 });
+  }
+  _forward() {
+    var s = this.state, cur = this.find(s.d.screen);
+    var n = cur ? this._nexts(cur, s.d, s.sh || {})[0] : null;
+    if (!n) { this._toast('No next step here'); return; }
+    if (n.to) this.move(Object.assign({}, n.patch || {}, { screen: n.to }));
+    else if (n.info) this.setState({ info: n.info });
+  }
+  _measure() {
+    if (!this.state) return;
+    var w = this._stageEl ? this._stageEl.clientWidth : 0, h = this._stageEl ? this._stageEl.clientHeight : 0;
+    if (w !== this.state.stageW || h !== this.state.stageH) this.setState({ stageW: w, stageH: h });
+  }
+
+  // Immersive mode: floating panel, collapses to an icon you can drag (or move with arrow keys).
+  _view() { var W = 1280, H = 800; try { W = window.innerWidth || W; H = window.innerHeight || H; } catch (e) {} return [W, H]; }
+  _fabPos(fx, fy) {
+    var v = this._view();
+    var x = typeof fx === 'number' ? fx : 16, y = typeof fy === 'number' ? fy : 16;
+    return [Math.max(8, Math.min(v[0] - 64, x)), Math.max(8, Math.min(v[1] - 64, y))];
+  }
+  _autoDevice(w) {
+    var c = this.cfg(), k = w < 600 ? 'mobile' : w < 1024 ? 'tablet' : 'desktop';
+    return c.devices[k] ? k : c.startDevice;
+  }
+  _focusFab() { var self = this; setTimeout(function () { if (self._fabEl) self._fabEl.focus(); }, 0); }
+  _focusImmBtn() { var self = this; setTimeout(function () { var b = document.querySelector('[aria-label="Exit immersive mode"]'); if (b) b.focus(); }, 0); }
+
+  // Two-way sync: the state goes out on a channel; a standalone flow board follows it and reports its clicks back.
+  _post(st) {
+    if (!this._f('sync')) return;
+    var c = this.cfg();
+    var msg = { kind: 'state', from: this._id, ts: Date.now(), d: st.d, device: st.device };
+    try { if (window.localStorage) window.localStorage.setItem(c.prefix + '-flow', JSON.stringify(msg)); } catch (e) {}
+    try { if (this._bc) this._bc.postMessage(msg); } catch (e) {}
+  }
+  _receive(m) {
+    if (!this._f('sync') || !m || typeof m !== 'object' || m.from === this._id || m.kind !== 'go') return;
+    if (m.ts && m.ts === this._lastTs) return;
+    this._lastTs = m.ts || 0;
+    this.move(m.patch || {});
+  }
+  _save(st) {
+    if (!this._f('remember')) return;
+    try { if (window.localStorage) window.localStorage.setItem(this.cfg().prefix + '-player', JSON.stringify({ tab: st.tab, d: st.d, device: st.device, imm: !!st.imm, col: !!st.col, fx: st.fx, fy: st.fy, immDev: st.immDev || 'auto', ptab: st.ptab || 'flow', frame: !!st.frameOn })); } catch (e) {}
+  }
+  apply(patch) {
+    var next = Object.assign({}, this.state, patch);
+    this.setState(patch);
+    this._save(next);
+    if (patch.d) this._post(next);
+  }
+
+  // Shared data: read and written by the player and by other boards; Start over clears it.
+  setShared(patch) {
+    var c = this.cfg();
+    var sh = patch === null ? {} : Object.assign({}, this.state.sh, patch);
+    this.setState({ sh: sh });
+    try { if (window.localStorage) { if (patch === null) window.localStorage.removeItem(c.prefix + '-shared'); else window.localStorage.setItem(c.prefix + '-shared', JSON.stringify(sh)); } } catch (e) {}
+    try { if (this._shBc) this._shBc.postMessage(sh); } catch (e) {}
+  }
+
+  // Every move goes through here: safety rules, history, smooth moves, shared-data hook.
+  move(patch, extra) {
+    var c = this.cfg(), s = this.state;
+    var d = this._rules(Object.assign({}, s.d, patch || {}));
+    if (!this.find(d.screen)) d.screen = s.d.screen;
+    var from = this.find(s.d.screen), sc = this.find(d.screen);
+    var moved = d.screen !== s.d.screen;
+    var next = Object.assign({ d: d, info: '', ddOpen: false, tab: 'play' }, extra || {});
+    // In immersive mode the panel stays as it is (collapsed stays collapsed).
+    if (moved) {
+      next.hist = s.hist.concat([s.d]).slice(-40);
+      next.nonce = (from && sc && from.st === sc.st && s.tab === 'play') ? s.nonce : s.nonce + 1;
+      if (c.onMove && this._f('shared')) { var shp = c.onMove(s.d.screen, d.screen, d, s.sh || {}); if (shp) this.setShared(shp); }
+    }
+    this.apply(next);
+  }
+
+  setLang(l) {
+    var c = this.cfg();
+    this.setState({ lang: l });
+    try { if (window.localStorage) window.localStorage.setItem(c.langKey, l); } catch (e) {}
+    try { if (this._langBc) this._langBc.postMessage(l); } catch (e) {}
+  }
+
+  // Click-through: inside the stage, [data-go="screen"] or a link to a screen's board moves the player.
+  _intercept(e) {
+    if (!e || this.state.tab !== 'play' || !this._f('clickThrough')) return;
+    var t = e.target;
+    if (!t || !t.closest || !this._stageEl || !this._stageEl.contains(t)) return;
+    var to = null, patch = null;
+    var g = t.closest('[data-go]');
+    if (g) {
+      to = g.getAttribute('data-go');
+      try { var pj = g.getAttribute('data-patch'); if (pj) patch = JSON.parse(pj); } catch (err) {}
+    } else {
+      var a = t.closest('a[href]');
+      if (!a) return;
+      var href = a.getAttribute('href') || '';
+      if (href === '#' || href === '') { e.preventDefault(); return; }
+      var mm = href.match(/([A-Za-z0-9_.-]+)\.dc\.html(?:[?#].*)?$/);
+      if (!mm) return;
+      var hit = this.cfg().screens.filter(function (x) { return x.board === mm[1]; });
+      if (hit.length !== 1) return;
+      to = hit[0].k;
+    }
+    if (!to || !this.find(to)) return;
+    e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    this.move(Object.assign({}, patch || {}, { screen: to }));
+  }
+
+  // Step dropdown keyboard: arrows, Home, End, Escape, Tab.
+  _ddOpts() { return this._ddEl ? Array.prototype.slice.call(this._ddEl.querySelectorAll('[data-pp-opt]')) : []; }
+  _openDd() {
+    var self = this;
+    this.setState({ ddOpen: true });
+    setTimeout(function () { var o = self._ddOpts(); var on = o.filter(function (x) { return x.getAttribute('aria-selected') === 'true'; })[0] || o[0]; if (on) on.focus(); }, 0);
+  }
+  _focusTrigger() { var self = this; setTimeout(function () { var b = self._ddEl ? self._ddEl.querySelector('[data-pp-trigger]') : null; if (b) b.focus(); }, 0); }
+  _ddKey(e) {
+    var k = e.key;
+    if (!this.state.ddOpen) { if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); this._openDd(); } return; }
+    if (k === 'Escape') { e.preventDefault(); this.setState({ ddOpen: false }); this._focusTrigger(); return; }
+    if (k === 'Tab') { this.setState({ ddOpen: false }); return; }
+    if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Home' || k === 'End') {
+      e.preventDefault();
+      var o = this._ddOpts(); if (!o.length) return;
+      var i = o.indexOf(document.activeElement);
+      var n = k === 'Home' ? 0 : k === 'End' ? o.length - 1 : k === 'ArrowDown' ? (i + 1) % o.length : (i <= 0 ? o.length - 1 : i - 1);
+      o[n].focus();
+    }
+  }
+
+  _nexts(sc, d, sh) {
+    var raw = typeof sc.nx === 'function' ? sc.nx(d, sh) : (sc.nx || []);
+    return (raw || []).map(function (n) { return Array.isArray(n) ? { label: n[0], to: n[1], patch: n[2] } : n; });
+  }
+
+  renderVals() {
+    var self = this, c = this.cfg(), s = this.state, T = c.theme;
+    var d = s.d, sh = s.sh || {};
+    var cur = this.find(d.screen) || c.screens[0];
+    var seg = function (on) {
+      return 'flex: 1 1 auto; min-height: 36px; padding: 0 10px; border: 0; border-radius: 6px; font-size: 13px; white-space: nowrap; cursor: pointer; ' +
+        (on ? 'background: #ffffff; color: ' + T.ink + '; font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,0.1), 0 0 0 1px rgba(0,0,51,0.06);' : 'background: transparent; color: ' + T.muted + ';');
+    };
+
+    // Steps with progress dots
+    var curIdx = -1;
+    c.steps.forEach(function (st, i) { if (st.k === cur.st) curIdx = i; });
+    var dotFor = function (i) {
+      var b = 'width: 24px; height: 24px; flex: none; box-sizing: border-box; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; ';
+      if (i === curIdx) return b + 'background: ' + T.accent + '; color: #ffffff;';
+      if (curIdx >= 0 && i < curIdx) return b + 'background: ' + T.accentDone + '; color: ' + T.accentInk + ';';
+      return b + 'background: ' + T.bg + '; color: #3c4047;';
+    };
+    var steps = c.steps.map(function (st, i) {
+      var isCur = i === curIdx;
+      var mine = c.screens.filter(function (x) { return x.st === st.k && !x.hide; });
+      return {
+        n: st.n, t: st.t, note: st.note || '', sel: isCur, ariaSel: isCur ? 'true' : 'false', dot: dotFor(i),
+        style: 'width: 100%; min-height: 44px; padding: 4px 8px; display: flex; align-items: center; gap: 10px; border: 0; border-radius: 6px; text-align: left; font-size: 14px; color: ' + T.ink + '; cursor: pointer; background: ' + (isCur ? T.accentSoft : 'transparent') + ';',
+        pick: function () { self.setState({ ddOpen: false }); self._focusTrigger(); if (!isCur && mine.length) self.move({ screen: mine[0].k }); }
+      };
+    });
+    var curStep = curIdx >= 0 ? steps[curIdx] : { n: '·', t: cur.t, note: '', dot: dotFor(-1) };
+    var subs = c.screens.filter(function (x) { return x.st === cur.st && (!x.hide || x.k === cur.k); }).map(function (x) {
+      var on = x.k === cur.k;
+      return {
+        t: x.t, current: on ? 'page' : 'false',
+        mark: 'width: 6px; height: 6px; flex: none; border-radius: 9999px; background: ' + (on ? T.accent : 'transparent') + ';',
+        style: 'min-height: 32px; padding: 0 6px; display: flex; align-items: center; gap: 8px; border: 0; background: transparent; text-align: left; font-size: 13px; cursor: pointer; ' + (on ? 'color: ' + T.accentInk + '; font-weight: 600;' : 'color: ' + T.muted + ';'),
+        pick: function () { self.move({ screen: x.k }); }
+      };
+    });
+    var ddOpen = !!s.ddOpen;
+
+    // Next: one main action, at most two more
+    var nexts = (this._f('next') ? this._nexts(cur, d, sh) : []).slice(0, 3).map(function (n, i) {
+      var target = n.to ? self.find(n.to) : null;
+      var primary = i === 0;
+      return {
+        label: n.label, primary: primary,
+        to: primary ? (target ? target.t : 'Stays here') : '',
+        toStyle: primary ? 'font-size: 12px; line-height: 16px; opacity: .8;' : 'display: none;',
+        style: primary
+          ? 'width: 100%; min-height: 48px; padding: 6px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; border-radius: 8px; background: ' + T.accent + '; color: #ffffff; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer;'
+          : 'width: 100%; min-height: 36px; padding: 0 12px; display: flex; align-items: center; border: 0; border-radius: 8px; background: transparent; color: ' + T.accent + '; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer;',
+        go: function () {
+          if (n.to) { self.move(Object.assign({}, n.patch || {}, { screen: n.to })); return; }
+          if (n.info) self.setState({ info: n.info });
+        }
+      };
+    });
+
+    // Switches and events on this screen only
+    var switches = (this._f('switches') ? (cur.ctl || []) : []).map(function (id) {
+      var ct = c.controls[id];
+      return { label: ct.label, opts: ct.opts.map(function (o) {
+        var on = String(d[ct.key]) === String(o[0]);
+        return { label: o[1], on: on ? 'true' : 'false', style: seg(on), pick: function () { if (on) return; var p = {}; p[ct.key] = o[0]; self.move(p); } };
+      }) };
+    });
+    var events = (this._f('events') ? (cur.ev || []) : []).map(function (id) {
+      var ev = c.events[id];
+      return { label: ev.label, sub: ev.sub || '', fire: function () {
+        var r = ev.fire(self.state.d, self.state.sh || {}) || {};
+        if (r.go || r.patch) self.move(Object.assign({}, r.patch || {}, r.go ? { screen: r.go } : {}));
+        if (r.info) self.setState({ info: r.info });
+      } };
+    });
+
+    // Immersive: the screen fills the window and follows its width; the panel floats.
+    var imm = !!s.imm && this._f('immersive');
+    var col = imm && !!s.col;
+    var view = this._view();
+    var fab = this._fabPos(s.fx, s.fy);
+    // The floating panel opens in the corner nearest the round button: left or right, top or bottom.
+    var panelRight = fab[0] + 28 > view[0] / 2;
+    var panelBottom = fab[1] + 28 > view[1] / 2;
+    // Grow / shrink from the round button's centre (in the panel's own box; the panel is 320 px wide, or less on narrow windows).
+    var pw = Math.min(320, view[0] - 32);
+    var ox = Math.round((fab[0] + 28) - (panelRight ? view[0] - 16 - pw : 16));
+    var oy = panelBottom ? 'calc(100% - ' + Math.round((view[1] - 16) - (fab[1] + 28)) + 'px)' : Math.round((fab[1] + 28) - 16) + 'px';
+    var panelOrigin = ox + 'px ' + oy;
+
+    // Stage with auto-fit (normal) or full window (immersive)
+    var size = this._size(cur, s.device);
+    var w = size[0], h = size[1];
+    var room = s.stageW > 0 ? s.stageW - 48 : w;
+    var z = Math.min(1, room / w); if (!(z > 0)) z = 1;
+    var mobileLike = s.device !== 'desktop' && !cur.size;
+    var iw = s.stageW > 0 ? s.stageW : view[0], ih = s.stageH > 0 ? s.stageH : view[1];
+    var immDev = (s.immDev && c.devices[s.immDev] && this._f('devices')) ? s.immDev : 'auto';
+    var immFit = imm && immDev === 'auto';
+    var immFrame = imm && !immFit;
+    if (immFrame) {
+      var fz = cur.size ? cur.size : [c.devices[immDev][0], c.devices[immDev][1]];
+      w = fz[0]; h = fz[1];
+      z = Math.min(1, (iw - 48) / w, (ih - 48) / h); if (!(z > 0)) z = 1;
+      mobileLike = immDev !== 'desktop' && !cur.size;
+    }
+    var stageDevice = immFit ? this._autoDevice(iw) : imm ? immDev : s.device;
+
+    // Device frame (not in Auto, not for custom sizes): the real bezel image when cfg().bezels has one that fits,
+    // otherwise a drawn phone or tablet body.
+    var shownDev = imm ? immDev : s.device;
+    var bezel = null;
+    var frameAllowed = this._f('deviceFrame') && !!s.frameOn;
+    if (frameAllowed && !immFit && !cur.size) {
+      var bzc = (c.bezels || {})[shownDev];
+      if (bzc && bzc.src && bzc.screen && bzc.screen[0] === w && bzc.screen[1] === h) bezel = bzc;
+    }
+    var frame = (!bezel && frameAllowed && !immFit && !cur.size && (shownDev === 'mobile' || shownDev === 'tablet')) ? shownDev : null;
+    var bz = frame === 'mobile' ? 12 : frame === 'tablet' ? 18 : 0;
+    var ow = bezel ? bezel.w : w + 2 * bz, oh = bezel ? bezel.h : h + 2 * bz;
+    if (bezel) {
+      z = immFrame ? Math.min(1, (iw - 64) / ow, (ih - 64) / oh) : Math.min(1, (room - 16) / ow);
+      if (!(z > 0)) z = 1;
+    } else if (frame) {
+      z = immFrame ? Math.min(1, (iw - 64) / ow, (ih - 64) / oh) : Math.min(1, (room - 16) / ow);
+      if (!(z > 0)) z = 1;
+    }
+    var frameBits = [];
+    if (frame === 'mobile') {
+      var side = 'position: absolute; width: 3px; background: #2a2d33; z-index: 1; ';
+      frameBits = [
+        { style: side + 'left: -3px; top: 150px; height: 34px; border-radius: 2px 0 0 2px;' },
+        { style: side + 'left: -3px; top: 200px; height: 58px; border-radius: 2px 0 0 2px;' },
+        { style: side + 'left: -3px; top: 270px; height: 58px; border-radius: 2px 0 0 2px;' },
+        { style: side + 'right: -3px; top: 220px; height: 88px; border-radius: 0 2px 2px 0;' },
+        { style: 'position: absolute; z-index: 3; top: ' + (bz + 11) + 'px; left: 50%; width: 100px; height: 30px; margin-left: -50px; border-radius: 15px; background: #000000;' }
+      ];
+    } else if (frame === 'tablet') {
+      frameBits = [
+        { style: 'position: absolute; z-index: 1; top: -3px; right: 96px; width: 56px; height: 3px; border-radius: 2px 2px 0 0; background: #2a2d33;' },
+        { style: 'position: absolute; z-index: 3; top: ' + Math.round((bz - 6) / 2) + 'px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 9999px; background: #2c3038;' }
+      ];
+    }
+
+    // View tray (immersive): language + device, applied on Save
+    var dLang = s.draftLang || s.lang, dDev = s.draftDev || immDev;
+    var devName = function (k) { return k === 'auto' ? 'Auto' : c.devices[k][2]; };
+    var langShort = (c.langs.filter(function (o) { return o[0] === s.lang; })[0] || [s.lang, s.lang, String(s.lang).toUpperCase()])[2];
+    var traySummary = [this._f('language') ? langShort : null, this._f('devices') ? devName(immDev) : null].filter(Boolean).join(' · ');
+    var trayOpen = imm && !!s.tray;
+
+    // All screens gallery
+    var sections = c.steps.map(function (st) {
+      var cards = c.screens.filter(function (x) { return x.st === st.k && !x.hide; }).map(function (x) {
+        var sz = self._size(x, s.device);
+        var zz = Math.min(1, 300 / sz[0], 188 / sz[1]);
+        var left = Math.round((300 - sz[0] * zz) / 2), top = Math.round((188 - sz[1] * zz) / 2);
+        return {
+          k: x.k, t: x.t, meta: st.t + (st.note ? ' · ' + st.note : ''),
+          stateJson: JSON.stringify(self._rules(Object.assign({}, d, { screen: x.k }))),
+          hint: sz[0] + 'px,' + sz[1] + 'px',
+          thumb: 'position: absolute; left: ' + left + 'px; top: ' + top + 'px; width: ' + sz[0] + 'px; height: ' + sz[1] + 'px; overflow: hidden; background: #ffffff; transform: scale(' + zz.toFixed(4) + '); transform-origin: top left; pointer-events: none;',
+          hasBoard: !!x.board, href: (x.board || '') + '.dc.html',
+          play: function () { self.move({ screen: x.k }); }
+        };
+      });
+      return { id: 'pp-sec-' + st.k, href: '#pp-sec-' + st.k, n: st.n, t: st.t, count: String(cards.length), cards: cards };
+    }).filter(function (x) { return x.cards.length > 0; });
+
+    // Presets: named states, checked against the flow as it is now.
+    var presets = (this._f('presets') ? (c.presets || []) : []).map(function (p) {
+      var stale = self._stale(p.d, true);
+      var sc = !stale ? self.find(p.d.screen) : null;
+      var meta = stale ? 'Out of date: ' + stale
+        : [sc.t, p.lang && self._f('language') ? self._langName(p.lang) : null, p.device && c.devices[p.device] && self._f('devices') ? c.devices[p.device][2] : null].filter(Boolean).join(' · ');
+      return {
+        t: p.t, meta: meta, star: !stale && !!p.star, plain: !stale && !p.star, stale: !!stale,
+        style: 'width: 100%; min-height: 48px; padding: 6px 10px; display: flex; align-items: center; gap: 10px; box-sizing: border-box; border-radius: 8px; text-align: left; font-size: 13px; line-height: 18px; color: ' + T.ink + '; cursor: pointer; ' +
+          (stale ? 'border: 1px dashed #ffdcc3; background: #fff7ed;' : 'border: 1px solid ' + T.line + '; background: #ffffff;'),
+        iconStyle: 'width: 24px; height: 24px; flex: none; border-radius: 9999px; display: flex; align-items: center; justify-content: center; ' +
+          (stale ? 'background: #ffffff; color: #a33c00;' : p.star ? 'background: ' + T.accent + '; color: #ffffff;' : 'background: ' + T.bg + '; color: #3c4047;'),
+        metaStyle: 'font-size: 12px; line-height: 16px; color: ' + (stale ? '#a33c00' : T.muted) + ';',
+        go: function () {
+          if (stale) { self._toast('Out of date · update it in cfg().presets'); return; }
+          self._applyState({ d: p.d, v: p.device, l: p.lang });
+          self._toast(p.t);
+        }
+      };
+    });
+    var trSource = s.lang === c.langs[0][0];
+    var missN = trSource ? 0 : (s.miss || []).length;
+
+    // Panel tabs: Flow (steps, next, switches) · Presets · Share · Check. Only parts that are on get a tab.
+    var tabDefs = [{ k: 'flow', label: 'Flow', title: 'Steps, next actions and switches' }]
+      .concat(presets.length ? [{ k: 'presets', label: 'Presets', title: 'Named states' }] : [])
+      .concat(this._f('share') ? [{ k: 'share', label: 'Share', title: 'Copy link · Paste code' }] : [])
+      .concat(this._f('translationCheck') ? [{ k: 'check', label: 'Check', title: 'Translation check' }] : []);
+    var ptab = tabDefs.some(function (t) { return t.k === s.ptab; }) ? s.ptab : 'flow';
+    var panelTabs = tabDefs.map(function (t) {
+      var on = t.k === ptab;
+      var badge = t.k === 'check' && missN ? String(missN) : '';
+      return {
+        id: 'ppTab-' + t.k, label: t.label, title: t.title + (badge ? ' · ' + badge + ' still in ' + c.langs[0][1] : ''), sel: on ? 'true' : 'false',
+        isFlow: t.k === 'flow', isPresets: t.k === 'presets', isShare: t.k === 'share', isCheck: t.k === 'check',
+        hasBadge: !!badge, badge: badge,
+        style: 'flex: 1 1 0; min-width: 0; min-height: 52px; padding: 6px 4px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; border-bottom: 2px solid ' + (on ? T.accent : 'transparent') + '; margin-bottom: -1px; background: transparent; font-size: 12px; line-height: 16px; cursor: pointer; ' +
+          (on ? 'color: ' + T.accentInk + '; font-weight: 600;' : 'color: ' + T.muted + '; font-weight: 500;'),
+        pick: function () { if (!on) self.apply({ ptab: t.k, paste: false, copyBox: null }); }
+      };
+    });
+
+    var tab = function (k) { var on = (s.tab === 'all') === (k === 'all'); return { on: on ? 'true' : 'false', style: seg(on), pick: function () { self.apply({ tab: k }); } }; };
+    return {
+      project: c.project || '', name: c.name,
+      rootStyle: '--pp-accent: ' + T.accent + '; --pp-accent-ink: ' + T.accentInk + '; --pp-accent-soft: ' + T.accentSoft + '; --pp-ink: ' + T.ink + '; --pp-muted: ' + T.muted + '; --pp-line: ' + T.line + '; --pp-bg: ' + T.bg + '; --pp-stage: ' + T.stage + '; ' +
+        'min-height: 100vh; display: flex; flex-wrap: wrap; align-items: stretch; background: ' + T.bg + '; font-family: \'DM Sans\', system-ui, sans-serif; color: ' + T.ink + '; font-size: 14px; line-height: 20px;',
+      isPlay: s.tab !== 'all' || !this._f('gallery') || imm, isAll: s.tab === 'all' && this._f('gallery') && !imm,
+      isImm: imm, notImm: !imm, showImm: this._f('immersive'),
+      immPressed: imm ? 'true' : 'false', immLabel: imm ? 'Exit immersive mode' : 'Immersive mode (full window)',
+      toggleImm: function () { var on = !imm; self.apply({ imm: on, col: false, tab: 'play', ddOpen: false }); if (on) self._focusImmBtn(); },
+      // Close: the panel shrinks into the round button, then the button appears. Open: the panel grows out of it.
+      collapse: function () {
+        if (self.state.closing) return;
+        var reduce = false; try { reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (err) {}
+        self.setState({ closing: true, ddOpen: false, tray: false, draftLang: null, draftDev: null, keys: false });
+        setTimeout(function () { self.apply({ col: true, closing: false }); self._focusFab(); }, reduce ? 0 : 200);
+      },
+      showAside: !col, fabShown: col, fabRef: this.fabRef,
+      asideClass: imm ? (s.closing ? 'pp-shrink' : 'pp-grow') : 'pp-side',
+      asideStyle: imm
+        ? 'position: fixed; ' + (panelBottom ? 'bottom' : 'top') + ': 16px; ' + (panelRight ? 'right' : 'left') + ': 16px; transform-origin: ' + panelOrigin + '; z-index: 50; width: 320px; max-width: calc(100vw - 32px); height: auto; max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box; padding: 16px 14px 20px; background: #ffffff; border-radius: 14px; box-shadow: 0 16px 48px rgba(0,0,51,0.18), 0 0 0 1px rgba(0,0,51,0.08); display: flex; flex-direction: column; gap: 16px;'
+        : 'flex: 1 1 280px; min-width: 0; box-sizing: border-box; padding: 20px 16px 32px; background: #ffffff; border-right: 1px solid var(--pp-line); display: flex; flex-direction: column; gap: 20px;',
+      fabStyle: 'position: fixed; left: ' + fab[0] + 'px; top: ' + fab[1] + 'px; z-index: 60; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 9999px; background: ' + T.accent + '; color: #ffffff; box-shadow: 0 8px 24px rgba(0,0,51,0.22); cursor: grab;',
+      fabBadge: 'position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 9999px; background: #ffffff; color: ' + T.accentInk + '; font-size: 11px; font-weight: 600; line-height: 20px; text-align: center; box-shadow: 0 0 0 1px rgba(0,0,51,0.12);',
+      fabDown: function (e) {
+        var p = self._fabPos(self.state.fx, self.state.fy);
+        self._drag = { sx: e.clientX, sy: e.clientY, fx: p[0], fy: p[1], moved: false };
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+      },
+      fabMove: function (e) {
+        var g = self._drag; if (!g) return;
+        var dx = e.clientX - g.sx, dy = e.clientY - g.sy;
+        if (!g.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+        g.moved = true;
+        var p = self._fabPos(g.fx + dx, g.fy + dy);
+        self.setState({ fx: p[0], fy: p[1] });
+      },
+      fabUp: function () {
+        var g = self._drag; self._drag = null;
+        if (g && g.moved) { self._dragged = true; self._save(self.state); }
+      },
+      fabClick: function () {
+        if (self._dragged) { self._dragged = false; return; }
+        self.apply({ col: false });
+      },
+      fabKey: function (e) {
+        var step = e.shiftKey ? 96 : 24, dx = 0, dy = 0;
+        if (e.key === 'ArrowLeft') dx = -step; else if (e.key === 'ArrowRight') dx = step;
+        else if (e.key === 'ArrowUp') dy = -step; else if (e.key === 'ArrowDown') dy = step; else return;
+        e.preventDefault();
+        var p = self._fabPos(fab[0] + dx, fab[1] + dy);
+        self.apply({ fx: p[0], fy: p[1] });
+      },
+      mainStyle: imm
+        ? 'flex: 1 1 100%; min-width: 0; box-sizing: border-box; padding: 0; display: flex; flex-direction: column;'
+        : 'flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 20px 24px 24px; display: flex; flex-direction: column;',
+      stageStyle: immFrame
+        ? 'flex: 1 1 auto; height: 100vh; box-sizing: border-box; padding: 24px; display: flex; align-items: center; justify-content: center; background: var(--pp-stage); overflow: hidden;'
+        : imm
+        ? 'flex: 1 1 auto; height: 100vh; box-sizing: border-box; padding: 0; background: #ffffff; overflow: hidden;'
+        : 'flex: 1 1 auto; box-sizing: border-box; padding: 24px; border-radius: 12px; background: var(--pp-stage); overflow: hidden;',
+      showStageHead: !imm, stageDevice: stageDevice, fit: immFit ? 'true' : '',
+      showEnterImm: this._f('immersive') && !imm,
+      hasTray: this._f('language') || this._f('devices'), showTrayDevices: this._f('devices'),
+      trayOpen: trayOpen, trayExpanded: trayOpen ? 'true' : 'false', traySummary: traySummary,
+      trayChev: 'flex: none; transition: transform .2s ease; transform: rotate(' + (trayOpen ? '180' : '0') + 'deg);',
+      trayBtnStyle: 'min-height: 36px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid ' + (trayOpen ? T.accent : '#d9d9e0') + '; border-radius: 8px; background: #ffffff; color: ' + T.ink + '; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer;',
+      toggleTray: function () { if (trayOpen) self.setState({ tray: false, draftLang: null, draftDev: null }); else self.setState({ tray: true, draftLang: s.lang, draftDev: immDev, ddOpen: false }); },
+      trayLangs: c.langs.map(function (o) { var on = dLang === o[0]; return { code: o[0], label: o[1], on: on ? 'true' : 'false', style: seg(on), pick: function () { self.setState({ draftLang: o[0] }); } }; }),
+      trayDevs: ['auto'].concat(Object.keys(c.devices)).map(function (k) {
+        var on = dDev === k;
+        return { label: devName(k), title: k === 'auto' ? 'Fills the window' : c.devices[k][0] + '×' + c.devices[k][1], on: on ? 'true' : 'false', style: seg(on), pick: function () { self.setState({ draftDev: k }); } };
+      }),
+      trayDevNote: dDev === 'auto' ? 'Auto fills the window and follows its width.' : 'Shows a ' + devName(dDev).toLowerCase() + ' frame (' + c.devices[dDev][0] + '×' + c.devices[dDev][1] + '), scaled to fit.',
+      traySaveStyle: 'min-height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: ' + T.accent + '; color: #ffffff; font-size: 13px; font-weight: 500; cursor: pointer;',
+      trayCancel: function () { self.setState({ tray: false, draftLang: null, draftDev: null }); },
+      traySave: function () {
+        var st = self.state;
+        if (st.draftLang && st.draftLang !== st.lang) self.setLang(st.draftLang);
+        self.apply({ immDev: st.draftDev || immDev, tray: false, draftLang: null, draftDev: null });
+      },
+      tabPlay: tab('play'), tabAll: tab('all'),
+      langs: c.langs.map(function (o) {
+        var on = s.lang === o[0];
+        return { code: o[0], label: o[1], short: o[2], on: on ? 'true' : 'false', pick: function () { self.setLang(o[0]); },
+          style: 'min-width: 36px; min-height: 32px; padding: 0 8px; border: 0; border-radius: 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; cursor: pointer; ' +
+            (on ? 'background: #ffffff; color: ' + T.ink + '; box-shadow: 0 1px 2px rgba(0,0,0,0.1), 0 0 0 1px rgba(0,0,51,0.06);' : 'background: transparent; color: ' + T.muted + ';') };
+      }),
+      devices: Object.keys(c.devices).map(function (k) {
+        var on = s.device === k;
+        // Icons instead of words; the name stays as the accessible label and tooltip.
+        var dz = c.devices[k];
+        return { label: dz[2], title: dz[2] + ' · ' + dz[0] + '×' + dz[1], isMobile: k === 'mobile', isTablet: k === 'tablet', isDesktop: k !== 'mobile' && k !== 'tablet',
+          on: on ? 'true' : 'false', pick: function () { if (!on) self.apply({ device: k }); },
+          style: 'min-width: 36px; min-height: 32px; padding: 0 8px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; cursor: pointer; ' +
+            (on ? 'background: #ffffff; color: ' + T.ink + '; box-shadow: 0 1px 2px rgba(0,0,0,0.1), 0 0 0 1px rgba(0,0,51,0.06);' : 'background: transparent; color: ' + T.muted + ';') };
+      }),
+      showDevices: this._f('devices') && !imm, showLangs: this._f('language'), showTopRow: !imm && (this._f('devices') || this._f('language')),
+      showGallery: this._f('gallery') && !imm, showBackRestart: this._f('backRestart'),
+      showNextSection: nexts.length > 0 || this._f('backRestart') || !!s.info,
+      steps: steps, curStep: curStep, subs: subs, hasSubs: subs.length > 1 && this._f('subScreens'), subsKey: cur.st, subsLabel: curStep.t + ' screens',
+      ddRef: this.ddRef, ddOpen: ddOpen, ddExpanded: ddOpen ? 'true' : 'false',
+      ddChev: 'flex: none; color: ' + T.muted + '; transition: transform .2s ease; transform: rotate(' + (ddOpen ? '180' : '0') + 'deg);',
+      ddStyle: 'width: 100%; min-height: 48px; padding: 0 10px 0 8px; display: flex; align-items: center; gap: 10px; box-sizing: border-box; border-radius: 8px; background: #ffffff; text-align: left; font-size: 14px; color: ' + T.ink + '; cursor: pointer; ' +
+        (ddOpen ? 'border: 1px solid ' + T.accent + '; box-shadow: 0 0 0 3px rgba(48,108,120,0.15);' : 'border: 1px solid #d9d9e0;'),
+      ddToggle: function () { if (ddOpen) self.setState({ ddOpen: false }); else self._openDd(); },
+      ddKey: function (e) { self._ddKey(e); },
+      nexts: nexts, nextKey: cur.k, info: s.info, hasInfo: !!s.info,
+      back: function () { if (self.state.hist.length) self._back(); },
+      noBack: s.hist.length === 0,
+      backStyle: 'min-height: 36px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 6px; background: transparent; font-size: 13px; ' + (s.hist.length ? 'color: ' + T.ink + '; cursor: pointer;' : 'color: ' + T.muted + '; cursor: not-allowed;'),
+      restart: function () {
+        self.setShared(null);
+        self.apply({ tab: 'play', d: self._rules(Object.assign({}, c.defaults)), hist: [], info: '', nonce: s.nonce + 1, ddOpen: false });
+      },
+      switches: switches, events: events, hasSwitches: switches.length > 0 || events.length > 0, switchKey: cur.k,
+      curTitle: cur.t, hasBoard: !!cur.board && this._f('openBoard'), openHref: (cur.board || '') + '.dc.html',
+      hasDoc: !!cur.doc, docHref: cur.doc || '#', hasFigma: !!cur.figma, figmaHref: cur.figma || '#',
+      // Round 1 · Shortcuts
+      rootKey: function (e) { self._rootKey(e); },
+      showKeysBtn: this._f('shortcuts'), keysOpen: this._f('shortcuts') && !!s.keys, keysExpanded: s.keys ? 'true' : 'false',
+      toggleKeys: function () { self.setState({ keys: !self.state.keys }); },
+      keyRows: [{ k: '←', t: 'Back' }, { k: '→', t: 'Main next action' }]
+        .concat(this._f('language') && c.langs.length > 1 ? [{ k: 'L', t: 'Language: ' + c.langs.map(function (o) { return o[1]; }).join(' ⇄ ') }] : [])
+        .concat(this._f('devices') ? [{ k: 'D', t: 'Device: ' + (imm ? ['Auto'] : []).concat(Object.keys(c.devices).map(function (k) { return c.devices[k][2]; })).join(' → ') }] : [])
+        .concat([{ k: '?', t: 'Show or hide this list' }, { k: 'Esc', t: 'Close this list' }]),
+      // Panel tabs
+      showPanelTabs: panelTabs.length > 1, panelTabs: panelTabs, ptab: ptab, curTabId: 'ppTab-' + ptab,
+      tabFlow: ptab === 'flow', tabPresets: ptab === 'presets', tabShare: ptab === 'share', tabCheck: ptab === 'check',
+      tabKey: function (e) {
+        var k = e.key; if (k !== 'ArrowLeft' && k !== 'ArrowRight' && k !== 'Home' && k !== 'End') return;
+        e.preventDefault();
+        var i = 0; tabDefs.forEach(function (t, j) { if (t.k === ptab) i = j; });
+        var n = k === 'Home' ? 0 : k === 'End' ? tabDefs.length - 1 : k === 'ArrowRight' ? (i + 1) % tabDefs.length : (i - 1 + tabDefs.length) % tabDefs.length;
+        self.apply({ ptab: tabDefs[n].k, paste: false, copyBox: null });
+        setTimeout(function () { try { var b = document.getElementById('ppTab-' + tabDefs[n].k); if (b) b.focus(); } catch (err) {} }, 0);
+      },
+      // Round 1 · Presets
+      presets: presets, hasPresets: presets.length > 0,
+      // Round 1 · Share
+      showShare: this._f('share'),
+      shareNote: 'Copies the canvas link + a code for this screen' + (cur.doc || cur.figma ? ', with its ' + [cur.doc ? 'Doc' : null, cur.figma ? 'Figma' : null].filter(Boolean).join(' and ') + ' link' : '') + '.',
+      copyLink: function () { self._copy(self._shareText(), 'Link and code copied', 'share'); },
+      pasteOpen: !!s.paste, pasteExpanded: s.paste ? 'true' : 'false', pasteRef: this.pasteRef,
+      togglePaste: function () { var on = !self.state.paste; self.setState({ paste: on, pasteErr: '' }); if (on) setTimeout(function () { if (self._pasteEl) self._pasteEl.focus(); }, 0); },
+      cancelPaste: function () { self.setState({ paste: false, pasteErr: '' }); },
+      goPaste: function () { self._goPaste(); },
+      pasteKey: function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); self._goPaste(); }
+        else if (e.key === 'Escape') { e.preventDefault(); self.setState({ paste: false, pasteErr: '' }); }
+      },
+      hasPasteErr: !!s.pasteErr, pasteErr: s.pasteErr,
+      boxShare: !!s.copyBox && s.copyBox.where === 'share', boxTr: !!s.copyBox && s.copyBox.where === 'tr',
+      copyBoxTitle: 'The canvas blocked the clipboard. Select all and copy by hand:', copyBoxText: s.copyBox ? s.copyBox.text : '',
+      boxRef: this.boxRef, noop: function () {},
+      boxSelect: function (e) { try { e.target.select(); } catch (err) {} },
+      closeBox: function () { self.setState({ copyBox: null }); },
+      // Round 1 · Translation check
+      showTr: this._f('translationCheck'),
+      trCount: (s.trList || []).length ? this._trSum(s.trList) : '',
+      hasTrList: (s.trList || []).length > 0,
+      trStatus: trSource ? 'Switch to ' + this._langName((c.langs[1] || c.langs[0])[0]) + ' to check this screen.'
+        : missN ? missN + (missN === 1 ? ' line' : ' lines') + ' still in ' + c.langs[0][1] + ' on this screen.'
+        : 'Nothing still in ' + c.langs[0][1] + ' on this screen.',
+      trStatusStyle: 'margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 13px; line-height: 18px; ' +
+        (trSource ? 'background: ' + T.bg + '; color: ' + T.muted + ';' : missN ? 'background: #fff7ed; color: #a33c00;' : 'background: ' + T.accentSoft + '; color: ' + T.accentInk + ';'),
+      hasMiss: !trSource && missN > 0, missLines: (s.miss || []).map(function (t) { return { t: t }; }),
+      trCopyOff: trSource ? !(s.trList || []).length : !(missN || (s.trList || []).length),
+      copyTr: function () { self._trCopy(); },
+      clearTr: function () { self.setState({ trList: [], copyBox: null }); self._toast('List cleared'); },
+      // Toast
+      hasToast: !!s.toast, toast: s.toast, toastKey: 'toast-' + s.toastN,
+      stageRef: this.stageRef,
+      stageKey: cur.st + '-' + s.nonce,
+      fitStyle: immFit ? 'position: relative; width: 100%; height: 100%;' : 'position: relative; margin: 0 auto; width: ' + Math.round(ow * z) + 'px; height: ' + Math.round(oh * z) + 'px;',
+      frameBits: frameBits,
+      hasBezel: !!bezel, bezelSrc: bezel ? bezel.src : '',
+      // Device frame switch + Screenshot
+      showFrameCtl: this._f('deviceFrame'), showFrameRow: this._f('deviceFrame') && !imm,
+      frameChecked: s.frameOn ? 'true' : 'false',
+      toggleFrame: function () { var on = !self.state.frameOn; self.apply({ frameOn: on }); self._toast(on ? 'Device frame on' : 'Device frame off'); },
+      frameTrack: 'position: relative; width: 36px; height: 20px; flex: none; box-sizing: border-box; border-radius: 9999px; transition: background-color .2s ease; background: ' + (s.frameOn ? T.accent : '#c9cbd1') + ';',
+      frameKnob: 'position: absolute; top: 2px; left: ' + (s.frameOn ? 18 : 2) + 'px; width: 16px; height: 16px; border-radius: 9999px; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,0.25); transition: left .2s cubic-bezier(.32,.72,0,1);',
+      canShot: this._f('screenshots') && !!(bezel || frame),
+      frameHint: !!s.frameOn && this._f('deviceFrame') && !bezel && !frame,
+      takeShot: function () { self._shot({ bezel: bezel, drawn: frame, device: stageDevice, w: w, h: h, ow: ow, oh: oh }); },
+      innerRef: this.innerRef,
+      flashOn: (s.flashN || 0) > 0, flashKey: 'flash-' + (s.flashN || 0),
+      bezelStyle: bezel ? 'position: absolute; top: 0; left: 0; z-index: 4; width: ' + ow + 'px; height: ' + oh + 'px; pointer-events: none; user-select: none;' : 'display: none;',
+      screenStyle: bezel
+        ? 'position: absolute; left: ' + bezel.x + 'px; top: ' + bezel.y + 'px; width: ' + w + 'px; height: ' + h + 'px; overflow: hidden; background: #ffffff;'
+        : frame
+        ? 'position: relative; width: ' + w + 'px; height: ' + h + 'px; overflow: hidden; background: #ffffff; border-radius: ' + (frame === 'mobile' ? 44 : 20) + 'px;'
+        : immFit ? 'position: relative; width: 100%; min-height: 100%;' : 'position: relative; width: 100%; height: 100%;',
+      innerStyle: bezel
+        ? 'position: absolute; top: 0; left: 0; width: ' + ow + 'px; height: ' + oh + 'px; transform: scale(' + z.toFixed(4) + '); transform-origin: top left;'
+        : frame
+        ? 'position: absolute; top: 0; left: 0; width: ' + ow + 'px; height: ' + oh + 'px; box-sizing: border-box; padding: ' + bz + 'px; background: #16181d; border-radius: ' + (frame === 'mobile' ? 56 : 38) + 'px; box-shadow: inset 0 0 0 2px #3a3e46, 0 0 0 1px rgba(0,0,0,0.35), 0 24px 48px rgba(0,0,51,0.18); transform: scale(' + z.toFixed(4) + '); transform-origin: top left;'
+        : immFit ? 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: auto; background: #ffffff;' : 'position: absolute; top: 0; left: 0; width: ' + w + 'px; height: ' + h + 'px; overflow: hidden; background: #ffffff; border-radius: ' + (mobileLike ? 24 : 8) + 'px; box-shadow: 0 0 0 1px rgba(0,0,51,0.08), 0 8px 24px rgba(0,0,51,0.06); transform: scale(' + z.toFixed(4) + '); transform-origin: top left;',
+      hint: immFit ? iw + 'px,' + ih + 'px' : w + 'px,' + h + 'px',
+      screen: cur.k, stateJson: JSON.stringify(d), sharedJson: JSON.stringify(sh), device: s.device, lang: s.lang,
+      onGo: function (patch) { self.move(patch || {}); },
+      onShared: function (patch) { self.setShared(patch || {}); },
+      sections: sections
+    };
+  }
+}
+</script>
+</body>
+</html>

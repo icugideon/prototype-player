@@ -1,0 +1,11 @@
+{
+  "name": "prototype-player",
+  "owner": { "name": "Gideon" },
+  "plugins": [
+    {
+      "name": "prototype-player",
+      "source": "./",
+      "description": "A clickable flow player for Claude Design canvases, with every part as an on/off switch."
+    }
+  ]
+}

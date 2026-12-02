@@ -1,0 +1,12 @@
+{
+  "name": "prototype-player",
+  "version": "0.1.0",
+  "description": "A clickable flow player for Claude Design canvases: steps, switches, device frames, EN/SV, presets, share codes, screenshots and an immersive mode. Every part is an on/off switch.",
+  "author": {
+    "name": "Gideon"
+  },
+  "license": "MIT",
+  "keywords": ["prototype", "design", "canvas", "flow", "player", "handoff"],
+  "repository": "https://github.com/icugideon/prototype-player",
+  "homepage": "https://github.com/icugideon/prototype-player"
+}

@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Screenshots</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+.sh-root button:focus-visible{outline:2px solid #306c78;outline-offset:2px}
+.sh-b{transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+.sh-ghost:hover{background:#f0f0f3}
+.sh-card{transition:box-shadow .2s ease}
+.sh-card:hover{box-shadow:0 0 0 1px #306c78,0 8px 24px rgba(0,0,51,0.08)}
+.sh-new{animation:shNew .5s cubic-bezier(.32,.72,0,1) both}
+@keyframes shNew{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
+</style>
+</helmet>
+<div class="sh-root" style="width: 1440px; height: 1200px; box-sizing: border-box; display: flex; flex-direction: column; background: #f0f0f3; font-family: 'DM Sans', system-ui, sans-serif; color: #1c2024; font-size: 14px; line-height: 20px;">
+
+  <header style="flex: none; box-sizing: border-box; padding: 32px 40px 20px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; border-bottom: 1px solid #e0e1e6; background: #ffffff;">
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      <span style="font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.04em; color: #306c78;">PROTOTYPE PLAYER</span>
+      <h1 style="margin: 0; font-size: 28px; line-height: 36px; font-weight: 600;">Screenshots</h1>
+      <p style="margin: 0; font-size: 13px; line-height: 18px; color: #60646c;">Turn on Device frame in the player and press Screenshot. Each one is a PNG of the device at 2x: copy it or download it. Saved in this browser.</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <span style="font-size: 13px; color: #60646c;">{{countText}}</span>
+      <sc-if value="{{hasShots}}" hint-placeholder-val="{{ false }}">
+        <button type="button" class="sh-b sh-ghost" onClick="{{clearAll}}" style="min-height: 40px; padding: 0 14px; border: 1px solid #d9d9e0; border-radius: 8px; background: #ffffff; color: #1c2024; font-size: 13px; font-weight: 500; cursor: pointer;">{{clearLabel}}</button>
+      </sc-if>
+    </div>
+  </header>
+
+  <main style="flex: 1 1 auto; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 28px 40px 40px;">
+    <sc-if value="{{noShots}}" hint-placeholder-val="{{ false }}">
+      <div style="height: 100%; min-height: 420px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; color: #60646c;">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#9aa0a8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+        <p style="margin: 0; font-size: 16px; line-height: 24px; color: #1c2024; font-weight: 500;">No screenshots yet</p>
+        <p style="margin: 0; max-width: 420px; font-size: 13px; line-height: 18px;">In the player: switch on Device frame, then press Screenshot. It lands here.</p>
+      </div>
+    </sc-if>
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px;">
+      <sc-for list="{{shots}}" as="sh" hint-placeholder-count="0">
+        <article class="{{sh.cls}}" key="{{sh.id}}" style="display: flex; flex-direction: column; overflow: hidden; background: #ffffff; border: 1px solid #e0e1e6; border-radius: 12px;">
+          <div style="display: flex; align-items: center; justify-content: center; height: 380px; padding: 16px; box-sizing: border-box; background: #e4e5ea;">
+            <sc-if value="{{sh.hasImg}}" hint-placeholder-val="{{ false }}">
+              <img src="{{sh.url}}" alt="{{sh.alt}}" style="display: block; max-width: 100%; max-height: 100%; object-fit: contain;">
+            </sc-if>
+            <sc-if value="{{sh.live}}" hint-placeholder-val="{{ false }}">
+            <div aria-hidden="true" style="{{sh.boxStyle}}">
+              <div style="{{sh.innerStyle}}">
+                <div style="{{sh.screenStyle}}">
+                  <dc-import name="Flow" screen="{{sh.k}}" state="{{sh.stateJson}}" shared="{{sh.sharedJson}}" device="{{sh.device}}" lang="{{sh.lang}}" thumb="true" hint-size="{{sh.hint}}"></dc-import>
+                </div>
+                <sc-if value="{{sh.hasBezel}}" hint-placeholder-val="{{ false }}">
+                  <img src="{{sh.bezelSrc}}" alt="" draggable="false" style="{{sh.bezelStyle}}">
+                </sc-if>
+              </div>
+            </div>
+            </sc-if>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px;">
+            <div style="display: flex; flex-direction: column; gap: 2px;">
+              <h2 style="margin: 0; font-size: 15px; line-height: 22px; font-weight: 600;">{{sh.t}}</h2>
+              <span style="font-size: 12px; line-height: 16px; color: #60646c;">{{sh.meta}}</span>
+            </div>
+            <sc-if value="{{sh.hasImg}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; gap: 6px;">
+                <button type="button" class="sh-b" onClick="{{sh.download}}" style="flex: 1 1 0; min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 8px; background: #306c78; color: #ffffff; font-size: 13px; font-weight: 500; cursor: pointer;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>
+                  Download PNG
+                </button>
+                <button type="button" class="sh-b sh-ghost" onClick="{{sh.copyImg}}" style="flex: 1 1 0; min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid #d9d9e0; border-radius: 8px; background: #ffffff; color: #1c2024; font-size: 13px; font-weight: 500; cursor: pointer;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg>
+                  {{sh.copyImgLabel}}
+                </button>
+              </div>
+            </sc-if>
+            <sc-if value="{{sh.hasNote}}" hint-placeholder-val="{{ false }}">
+              <p role="status" style="margin: 0; font-size: 12px; line-height: 16px; color: #a33c00;">{{sh.note}}</p>
+            </sc-if>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 2px;">
+              <button type="button" class="sh-b sh-ghost" onClick="{{sh.open}}" style="min-height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: #306c78; font-size: 13px; font-weight: 500; cursor: pointer;">Open in player</button>
+              <button type="button" class="sh-b sh-ghost" onClick="{{sh.copy}}" style="min-height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: #306c78; font-size: 13px; cursor: pointer;">{{sh.copyLabel}}</button>
+              <button type="button" class="sh-b sh-ghost" onClick="{{sh.remove}}" aria-label="Remove this screenshot" style="margin-left: auto; min-height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: #a33c00; font-size: 13px; cursor: pointer;">Remove</button>
+            </div>
+          </div>
+        </article>
+      </sc-for>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+
+  // Must match the player's cfg(): prefix and langKey. Rename <dc-import name="Flow"> if your flow component has another name.
+  conf() { return { prefix: 'proto', langKey: 'proto-lang' }; }
+
+  constructor(props) {
+    super(props);
+    var self = this;
+    this.state = { list: [], newId: null, copied: null, confirm: false, urls: {}, notes: {} };
+    this._blobs = {};
+    this._onStorage = function (e) { if (e && e.key === self.conf().prefix + '-shots') self._load(); };
+  }
+  componentDidMount() {
+    var self = this, c = this.conf();
+    this._load();
+    try { window.addEventListener('storage', this._onStorage); } catch (e) {}
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        this._bc = new BroadcastChannel(c.prefix + '-shots');
+        this._bc.onmessage = function (e) {
+          if (e && e.data && Array.isArray(e.data.list)) self.setState({ list: e.data.list, newId: e.data.list[0] ? e.data.list[0].id : null });
+        };
+      }
+    } catch (e) {}
+  }
+  componentWillUnmount() {
+    try { window.removeEventListener('storage', this._onStorage); } catch (e) {}
+    try { if (this._bc) this._bc.close(); } catch (e) {}
+    var u = this.state.urls || {}; Object.keys(u).forEach(function (k) { try { URL.revokeObjectURL(u[k]); } catch (e) {} });
+  }
+  componentDidUpdate() { this._loadImgs(); }
+  // Images live in IndexedDB ('pp-shots' › 'img', key = screenshot id); the player writes them.
+  _idb() {
+    return new Promise(function (res, rej) {
+      try {
+        var rq = indexedDB.open('pp-shots', 1);
+        rq.onupgradeneeded = function () { rq.result.createObjectStore('img'); };
+        rq.onsuccess = function () { res(rq.result); };
+        rq.onerror = function () { rej(rq.error); };
+      } catch (e) { rej(e); }
+    });
+  }
+  _loadImgs() {
+    var self = this, need = (this.state.list || []).filter(function (r) { return r.img && !(r.id in self._blobs) && !self._asked; });
+    if (!need.length || this._loading) return;
+    this._loading = true;
+    this._idb().then(function (db) {
+      var tx = db.transaction('img', 'readonly'), store = tx.objectStore('img'), urls = Object.assign({}, self.state.urls);
+      need.forEach(function (r) {
+        var g = store.get(r.id);
+        g.onsuccess = function () { if (g.result) { self._blobs[r.id] = g.result; urls[r.id] = URL.createObjectURL(g.result); } else { self._blobs[r.id] = null; } };
+      });
+      tx.oncomplete = function () { db.close(); self._loading = false; self.setState({ urls: urls }); };
+      tx.onerror = function () { db.close(); self._loading = false; };
+    }, function () { self._loading = false; self._asked = true; });
+  }
+  _delImg(ids) {
+    var self = this;
+    ids.forEach(function (id) { try { if (self.state.urls[id]) URL.revokeObjectURL(self.state.urls[id]); } catch (e) {} delete self._blobs[id]; });
+    this._idb().then(function (db) {
+      var tx = db.transaction('img', 'readwrite'), st = tx.objectStore('img');
+      ids.forEach(function (id) { st.delete(id); });
+      tx.oncomplete = function () { db.close(); }; tx.onerror = function () { db.close(); };
+    }, function () {});
+  }
+  _note(id, text) {
+    var self = this, n = Object.assign({}, this.state.notes); n[id] = text; this.setState({ notes: n });
+    setTimeout(function () { var m = Object.assign({}, self.state.notes); delete m[id]; self.setState({ notes: m }); }, 2600);
+  }
+  _fileName(r) {
+    var base = [r.flow, r.t, r.deviceName, r.lang].filter(Boolean).join(' ').toLowerCase().replace(/[^a-z0-9åäö]+/g, '-').replace(/^-+|-+$/g, '');
+    return (base || 'screenshot') + '.png';
+  }
+  // Download through the canvas (the viewer confirms the save).
+  _download(r) {
+    var self = this, blob = this._blobs[r.id];
+    if (!blob) { this._note(r.id, 'Image not found in this browser.'); return; }
+    var use = (typeof window !== 'undefined' && window.claude && window.claude.use) ? window.claude.use('downloads') : Promise.resolve(null);
+    Promise.resolve(use).then(function (dl) {
+      if (!dl) { self._note(r.id, 'Download isn\'t available here. Right-click the image › Save image.'); return; }
+      return dl.save({ filename: self._fileName(r), data: blob }).then(function () { self._note(r.id, 'Saved.'); }, function (err) {
+        if (err && err.code === 'declined') return;
+        self._note(r.id, 'Couldn\'t download. Right-click the image › Save image.');
+      });
+    });
+  }
+  _copyImg(r) {
+    var self = this, blob = this._blobs[r.id];
+    if (!blob) { this._note(r.id, 'Image not found in this browser.'); return; }
+    try {
+      if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () { self._note(r.id, 'Image copied.'); },
+          function () { self._note(r.id, 'The canvas blocked copying. Right-click the image › Copy image.'); });
+        return;
+      }
+    } catch (e) {}
+    this._note(r.id, 'The canvas blocked copying. Right-click the image › Copy image.');
+  }
+  _load() {
+    var list = [];
+    try { list = JSON.parse(window.localStorage.getItem(this.conf().prefix + '-shots') || '[]') || []; } catch (e) { list = []; }
+    this.setState({ list: Array.isArray(list) ? list : [] });
+  }
+  _store(list) {
+    var key = this.conf().prefix + '-shots';
+    this.setState({ list: list, confirm: false });
+    try { window.localStorage.setItem(key, JSON.stringify(list)); } catch (e) {}
+    try { if (this._bc) this._bc.postMessage({ kind: 'shot', list: list }); } catch (e) {}
+  }
+  // Open in player: same message the flow board sends when you click a screen.
+  _open(r) {
+    var c = this.conf();
+    var msg = { kind: 'go', from: 'shots', ts: Date.now(), patch: r.d };
+    try { window.localStorage.setItem(c.prefix + '-flow', JSON.stringify(msg)); } catch (e) {}
+    try { var bc = new BroadcastChannel(c.prefix + '-flow'); bc.postMessage(msg); bc.close(); } catch (e) {}
+    if (r.lang) {
+      try { window.localStorage.setItem(c.langKey, r.lang); } catch (e) {}
+      try { var lb = new BroadcastChannel(c.langKey); lb.postMessage(r.lang); lb.close(); } catch (e) {}
+    }
+  }
+  _copy(r) {
+    var self = this;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(r.code || '').then(function () { self.setState({ copied: r.id }); setTimeout(function () { self.setState({ copied: null }); }, 1600); });
+      }
+    } catch (e) {}
+  }
+
+  renderVals() {
+    var self = this, s = this.state;
+    var BOX_W = 268, BOX_H = 348;
+    var shots = (s.list || []).map(function (r) {
+      var b = r.bezel, w = r.w || 390, h = r.h || 844;
+      var ow = b ? b.w : w, oh = b ? b.h : h;
+      var z = Math.min(BOX_W / ow, BOX_H / oh, 1);
+      var at = new Date(r.at), time = isNaN(at) ? '' : at.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      return {
+        id: r.id, k: r.k, t: r.t || r.k, device: r.device, lang: r.lang,
+        cls: 'sh-card' + (r.id === s.newId ? ' sh-new' : ''),
+        meta: [r.step, r.deviceName, r.langName, time].filter(Boolean).join(' · '),
+        stateJson: JSON.stringify(r.d || {}), sharedJson: JSON.stringify(r.sh || {}), hint: w + 'px,' + h + 'px',
+        boxStyle: 'position: relative; flex: none; width: ' + Math.round(ow * z) + 'px; height: ' + Math.round(oh * z) + 'px;',
+        innerStyle: 'position: absolute; top: 0; left: 0; width: ' + ow + 'px; height: ' + oh + 'px; transform: scale(' + z.toFixed(4) + '); transform-origin: top left; pointer-events: none;',
+        screenStyle: b
+          ? 'position: absolute; left: ' + b.x + 'px; top: ' + b.y + 'px; width: ' + w + 'px; height: ' + h + 'px; overflow: hidden; background: #ffffff;'
+          : 'position: absolute; top: 0; left: 0; width: ' + w + 'px; height: ' + h + 'px; overflow: hidden; background: #ffffff; border-radius: ' + (r.drawn === 'mobile' ? 44 : r.drawn === 'tablet' ? 20 : 8) + 'px; box-shadow: 0 0 0 1px rgba(0,0,51,0.08);',
+        hasBezel: !!b, bezelSrc: b ? b.src : '',
+        bezelStyle: b ? 'position: absolute; top: 0; left: 0; width: ' + ow + 'px; height: ' + oh + 'px;' : 'display: none;',
+        open: function () { self._open(r); },
+        copy: function () { self._copy(r); }, copyLabel: s.copied === r.id ? 'Code copied' : 'Copy code',
+        hasImg: !!(s.urls || {})[r.id], live: !(s.urls || {})[r.id], url: (s.urls || {})[r.id] || '',
+        alt: 'Screenshot: ' + (r.t || r.k) + ', ' + (r.deviceName || '') + ', ' + (r.langName || ''),
+        download: function () { self._download(r); },
+        copyImg: function () { self._copyImg(r); }, copyImgLabel: 'Copy image',
+        hasNote: !!(s.notes || {})[r.id], note: (s.notes || {})[r.id] || '',
+        remove: function () { self._delImg([r.id]); self._store(self.state.list.filter(function (x) { return x.id !== r.id; })); }
+      };
+    });
+    var n = shots.length;
+    return {
+      shots: shots, hasShots: n > 0, noShots: n === 0,
+      countText: n ? n + (n === 1 ? ' screenshot' : ' screenshots') : '',
+      clearLabel: s.confirm ? 'Click again to clear all' : 'Clear all',
+      clearAll: function () { if (!self.state.confirm) { self.setState({ confirm: true }); return; } self._delImg(self.state.list.map(function (x) { return x.id; })); self._store([]); }
+    };
+  }
+}
+</script>
+</body>
+</html>
